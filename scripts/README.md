@@ -135,6 +135,10 @@
 6. If `git status --porcelain -- guia_js` reports changes: runs `git add -A -- guia_js`, commits with the `guia_js` version + source SHA, and pushes
 7. Skips the git step entirely if there are no `guia_js` changes
 
+The staged `guia_js/` subtree becomes public at <https://guia.mpbarbosa.com/> once
+the prod host syncs the staging repo (nginx serves that host from
+`/var/www/mpbarbosa.com/guia_js`).
+
 **Example**:
 
 ```bash

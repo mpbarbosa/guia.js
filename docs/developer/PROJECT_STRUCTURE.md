@@ -16,6 +16,7 @@ Guia.js is a **reusable JavaScript library component** designed to be integrated
 Personal Site Architecture:
 ├── Source Repository: https://github.com/mpbarbosa/mpbarbosa_site
 ├── Staging Repository: https://github.com/mpbarbosa/mpbarbosa.com
+├── Live app: https://guia.mpbarbosa.com/ (served from the staging guia_js/ subtree)
 └── Component Libraries:
     └── guia_js (this project) - Brazilian geolocation library
 ```

@@ -166,6 +166,12 @@ The build process (via `vite.config.js`) automatically:
 Use `scripts/deploy.sh` to run the production preflight, then publish the app to the
 [mpbarbosa.com](https://github.com/mpbarbosa/mpbarbosa.com) website repository in one step:
 
+> **Public URL:** the app is served at **<https://guia.mpbarbosa.com/>**. The nginx
+> vhost for that host has `root /var/www/mpbarbosa.com/guia_js`, so the staging
+> subtree stays `guia_js/`. The old `https://mpbarbosa.com/guia_js/` path 301s to
+> the subdomain. Going live on the prod host is covered by the `go-live-prod` skill
+> (`.claude/skills/go-live-prod/SKILL.md`).
+
 ```bash
 # Run the full deploy pipeline
 npm run deploy

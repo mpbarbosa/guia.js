@@ -2,7 +2,7 @@
 name: go-live-prod
 description: >
   Deploy the current guia_js main-branch release LIVE to production at
-  https://mpbarbosa.com/guia_js/. Two stages: publish the built dist/ into the
+  https://guia.mpbarbosa.com/. Two stages: publish the built dist/ into the
   mpbarbosa.com staging repo from the dev box (npm run deploy), then go live on
   the prod web server over SSH by rsyncing the staging repo into
   /var/www/mpbarbosa.com. Use when the user asks to "deploy guia_js to prod",
@@ -32,7 +32,10 @@ stage B runs **on the prod host**.
 
 ## Facts about this deployment
 
-- **Live URL:** `https://mpbarbosa.com/guia_js/`
+- **Live URL:** `https://guia.mpbarbosa.com/`. The `guia.mpbarbosa.com` nginx
+  vhost has `root /var/www/mpbarbosa.com/guia_js`, so the staging subtree and
+  both deploy stages are unchanged: only the public host differs. The old
+  `https://mpbarbosa.com/guia_js/` URL 301s to the subdomain.
 - **Prod host:** `ubuntu@18.229.20.196` (reports private hostname `ip-172-31-7-80`),
   driven non-interactively with `plink -batch -i ~/Downloads/web_server.ppk`
   (`pscp` for files). Host key is cached (`-batch` is safe); sudo is NOPASSWD —
@@ -55,7 +58,7 @@ mpb=~/Documents/GitHub/mpbarbosa.com
 node -p "require('$guia/package.json').version"          # release version
 git -C "$guia" status -sb | head -1; git -C "$guia" status --porcelain   # on main, clean
 git -C "$mpb"  status -sb | head -1; git -C "$mpb"  status --porcelain   # clean, has upstream
-curl -fsS --max-time 15 https://mpbarbosa.com/guia_js/index.html \
+curl -fsS --max-time 15 https://guia.mpbarbosa.com/index.html \
   | grep -oE '<meta name="version" content="[^"]*"'      # current LIVE version
 ```
 
@@ -100,13 +103,16 @@ run, and `test -w /var/www/mpbarbosa.com` should pass.)
 ## Verify
 
 ```bash
-curl -fsS --max-time 15 https://mpbarbosa.com/guia_js/index.html \
+curl -fsS --max-time 15 https://guia.mpbarbosa.com/index.html \
   | grep -oE '<meta name="version" content="[^"]*"|assets/main-[A-Za-z0-9_-]+\.js'
 # Critical asset + required offline data must both be 200 (DEPLOYMENT.md gotchas):
 curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
-  https://mpbarbosa.com/guia_js/assets/main-<HASH>.js
+  https://guia.mpbarbosa.com/assets/main-<HASH>.js
 curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
-  https://mpbarbosa.com/guia_js/libs/sidra/tab6579_municipios.json
+  https://guia.mpbarbosa.com/libs/sidra/tab6579_municipios.json
+# The old path must still redirect to the subdomain, keeping the path:
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" \
+  https://mpbarbosa.com/guia_js/index.html   # expect 301 https://guia.mpbarbosa.com/index.html
 ```
 
 The live `<meta name="version">` must equal the release version **and** the served
@@ -118,7 +124,7 @@ cache). `libs/sidra/tab6579_municipios.json` must be `200 application/json`.
 ```
 ✓ Stage A   Published dist/ → mpbarbosa.com/guia_js, pushed staging (<old>..<new>)
 ✓ Stage B   prod_deploy.sh: pulled staging on prod, rsynced to /var/www/mpbarbosa.com
-✓ Verified  https://mpbarbosa.com/guia_js/ → 200, meta version X.Y.Z, serving main-<hash>.js
+✓ Verified  https://guia.mpbarbosa.com/ → 200, meta version X.Y.Z, serving main-<hash>.js
 ✓ Sanity    new JS bundle 200; libs/sidra/tab6579_municipios.json 200 application/json
 ```
 

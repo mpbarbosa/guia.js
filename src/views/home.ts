@@ -114,6 +114,7 @@ class HomeViewController {
   private _routePlannerPositionObserver: MapPositionObserver | null;
   private _offlineSnapshot: CachedLocationSnapshot | null;
   private _offlinePositionObserver: MapPositionObserver | null;
+  private _offlineAddressObserver: MapPositionObserver | null;
 
   /**
    * Creates a HomeViewController instance.
@@ -159,7 +160,8 @@ class HomeViewController {
     this._routePlannerPositionObserver = null;
     this._offlineSnapshot = null;
     this._offlinePositionObserver = null;
-    
+    this._offlineAddressObserver = null;
+
     log('HomeViewController created (not yet initialized)');
   }
   
@@ -311,7 +313,12 @@ class HomeViewController {
       this._offlinePositionObserver = null;
       this._offlineSnapshot = null;
     }
-    
+
+    if (this._offlineAddressObserver) {
+      this._reverseGeocoderSubject()?.unsubscribe(this._offlineAddressObserver);
+      this._offlineAddressObserver = null;
+    }
+
     // Reset state
     this.initialized = false;
     this.manager = null;
@@ -486,6 +493,18 @@ class HomeViewController {
     };
 
     PositionManager.getInstance().subscribe(this._offlinePositionObserver as { update?: (...args: unknown[]) => void });
+
+    // The position observer above fires before reverse geocoding finishes, so
+    // the snapshot it saves has no address yet. Save again when the geocoder
+    // reports, or the highlight cards (which read the snapshot) stay at "—"
+    // until the next position update, which may never come while standing still.
+    this._offlineAddressObserver = {
+      update: () => {
+        void this._persistOfflineSnapshot();
+      }
+    };
+    this._reverseGeocoderSubject()?.subscribe(this._offlineAddressObserver);
+
     this._offlineSnapshot = await this.manager!.getLatestLocationSnapshot();
     if (!this._offlineSnapshot) {
       this._updateRoutePlannerAvailability();
@@ -503,6 +522,16 @@ class HomeViewController {
     }
 
     this._updateRoutePlannerAvailability();
+  }
+
+  private _reverseGeocoderSubject(): { subscribe(o: unknown): void; unsubscribe(o: unknown): void } | null {
+    const geocoder = (this.manager as { reverseGeocoder?: unknown } | null)?.reverseGeocoder as
+      | { subscribe?: unknown; unsubscribe?: unknown }
+      | undefined;
+    if (geocoder && typeof geocoder.subscribe === 'function' && typeof geocoder.unsubscribe === 'function') {
+      return geocoder as { subscribe(o: unknown): void; unsubscribe(o: unknown): void };
+    }
+    return null;
   }
 
   private _getCachedAddressSummary(): CachedAddressSummary | null {

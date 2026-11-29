@@ -108,15 +108,17 @@ echo "    $CERT_DOMAIN -> $resolved"
 # IPv6 address in DNS, so any AAAA record here would send HTTP-01 elsewhere.
 resolved6="$(dig +short AAAA "$CERT_DOMAIN" "@$AUTH_NS" | tr '\n' ' ' | sed 's/ $//')"
 if [ -n "$resolved6" ]; then
-    die "$CERT_DOMAIN has an AAAA record ($resolved6). Remove it (or set EXPECTED_IP for IPv6) before issuing: Let's Encrypt would validate over IPv6."
+    die "$CERT_DOMAIN has an AAAA record ($resolved6), but the prod host is only reachable over IPv4. Remove the AAAA record in Cloudflare before issuing: Let's Encrypt prefers IPv6 and the HTTP-01 challenge would go there."
 fi
 
 # ---------------------------------------------------------------------------
 # 2. SSH
 # ---------------------------------------------------------------------------
 echo "==> [2/3] SSH: $PROD_HOST via ${REMOTE_CMD[0]}"
-command -v timeout >/dev/null 2>&1 || die "timeout is required (GNU coreutils; on macOS: brew install coreutils)."
-if ! timeout "$SSH_TIMEOUT" "${REMOTE_CMD[@]}" true </dev/null; then
+# GNU coreutils' timeout; Homebrew installs it as gtimeout unless gnubin is on PATH.
+TIMEOUT_CMD="$(command -v timeout || command -v gtimeout || true)"
+[ -n "$TIMEOUT_CMD" ] || die "timeout is required (GNU coreutils; on macOS: brew install coreutils)."
+if ! "$TIMEOUT_CMD" "$SSH_TIMEOUT" "${REMOTE_CMD[@]}" true </dev/null; then
     my_ip="$(curl -s --max-time 10 https://checkip.amazonaws.com 2>/dev/null || true)"
     [ -n "$my_ip" ] || my_ip="<this machine public IP>"
     die "cannot reach $PROD_HOST over SSH within ${SSH_TIMEOUT}s. Check that the EC2 security group allows port 22 from $my_ip/32."

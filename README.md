@@ -319,6 +319,7 @@ The `scripts/` directory contains standalone shell scripts for maintenance, depl
 | `scripts/update-doc-dates.sh` | Update "Last Updated" dates in git-modified `.md` files | *(none)* | `docs/` |
 | `scripts/update-test-counts.sh` | Refresh the managed README test-status summary after a clean non-E2E Jest run | *(none)* | `README.md`, `jest.config.unit.js` |
 | `scripts/deploy-preflight.sh` | Production deployment pre-flight checklist (build + file checks + live smoke test) | *(none)* | `dist/`, `libs/sidra/tab6579_municipios.json`, `vite.config.js` |
+| `scripts/issue-cert.sh` | Issue the Let's Encrypt certificate for `guia.mpbarbosa.com` on the prod host over SSH (DNS and SSH pre-checks) | `--dry-run`, `-h`, `--help` | `docs/infrastructure/DEPLOYMENT.md` |
 | `scripts/build_and_deploy.sh` | Build production bundle and push to staging via sibling repo | `-h`, `--help`, `--source dist\|src` | `dist/`, `../mpbarbosa_site/shell_scripts/sync_to_staging.sh` |
 | `scripts/cleanup-ai-workflow.sh` | Remove old `.ai_workflow/` run artifact directories and local build/test caches | `--days N`, `--dry-run` | `.ai_workflow/`, `.jest-cache/`, `coverage/` |
 | `scripts/run-tests-docker.sh` | Build `Dockerfile.test` and run the unit/integration Jest suite inside Docker | `-- <jest args>` | `Dockerfile.test`, `npm run test:unit` |

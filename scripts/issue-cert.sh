@@ -104,11 +104,18 @@ if [ "$resolved" != "$EXPECTED_IP" ]; then
     die "$CERT_DOMAIN resolves to '$resolved', expected '$EXPECTED_IP'. If the Cloudflare proxy (orange cloud) is on, switch the record to DNS only."
 fi
 echo "    $CERT_DOMAIN -> $resolved"
+# Let's Encrypt prefers IPv6 when an AAAA record exists. The prod host has no
+# IPv6 address in DNS, so any AAAA record here would send HTTP-01 elsewhere.
+resolved6="$(dig +short AAAA "$CERT_DOMAIN" "@$AUTH_NS" | tr '\n' ' ' | sed 's/ $//')"
+if [ -n "$resolved6" ]; then
+    die "$CERT_DOMAIN has an AAAA record ($resolved6). Remove it (or set EXPECTED_IP for IPv6) before issuing: Let's Encrypt would validate over IPv6."
+fi
 
 # ---------------------------------------------------------------------------
 # 2. SSH
 # ---------------------------------------------------------------------------
 echo "==> [2/3] SSH: $PROD_HOST via ${REMOTE_CMD[0]}"
+command -v timeout >/dev/null 2>&1 || die "timeout is required (GNU coreutils; on macOS: brew install coreutils)."
 if ! timeout "$SSH_TIMEOUT" "${REMOTE_CMD[@]}" true </dev/null; then
     my_ip="$(curl -s --max-time 10 https://checkip.amazonaws.com 2>/dev/null || true)"
     [ -n "$my_ip" ] || my_ip="<this machine public IP>"
@@ -132,8 +139,14 @@ command -v certbot >/dev/null 2>&1 || { echo "Error: certbot is not installed on
 echo "    nginx -t"
 sudo nginx -t
 
-args=(certonly --nginx --non-interactive --keep-until-expiring --cert-name "$domain" -d "$domain")
-[ "$dry_run" = "1" ] && args+=(--dry-run)
+args=(certonly --nginx --non-interactive --cert-name "$domain" -d "$domain")
+# --keep-until-expiring would make a dry run a no-op once the certificate
+# exists, so only the real run gets it (to stay idempotent).
+if [ "$dry_run" = "1" ]; then
+    args+=(--dry-run)
+else
+    args+=(--keep-until-expiring)
+fi
 echo "    certbot ${args[*]}"
 sudo certbot "${args[@]}"
 

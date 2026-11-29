@@ -168,8 +168,9 @@ Use `scripts/deploy.sh` to run the production preflight, then publish the app to
 
 > **Public URL:** the app is served at **<https://guia.mpbarbosa.com/>**. The nginx
 > vhost for that host has `root /var/www/mpbarbosa.com/guia_js`, so the staging
-> subtree stays `guia_js/`. The old `https://mpbarbosa.com/guia_js/` path 301s to
-> the subdomain. Going live on the prod host is covered by the `go-live-prod` skill
+> subtree stays `guia_js/`. The old `https://mpbarbosa.com/guia_js/` path serves
+> the same files until a path-preserving 301 to the subdomain is installed on the
+> main vhost. Going live on the prod host is covered by the `go-live-prod` skill
 > (`.claude/skills/go-live-prod/SKILL.md`).
 
 ```bash

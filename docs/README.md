@@ -105,7 +105,7 @@ Developer-specific documentation and references:
 
 Auto-generated documentation (should not be manually edited):
 
-- [api-generated/](./api-generated/) - JSDoc-generated API docs (ignored in git)
+- `api-generated/` - JSDoc-generated API docs (ignored in git; build it with `npm run docs:generate`)
 - [api/](./api/) - API documentation (may include generated content)
 
 ### 🗃️ Miscellaneous Archive

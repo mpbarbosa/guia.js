@@ -68,8 +68,12 @@ jobs:
 
       - name: Run E2E tests
         run: |
+          # TEST_SERVE_DIST=1: test the dist/ the image builds. Without it the
+          # suite serves raw src/, whose bare "vue" import a browser cannot
+          # resolve, and every test fails (scripts/run-e2e-tests-docker.sh sets it too).
           docker run --rm \
             -e CI=true \
+            -e TEST_SERVE_DIST=1 \
             --shm-size=256m \
             guia_js-test-e2e:ci \
             sh -c "npm run test:e2e -- --runInBand"

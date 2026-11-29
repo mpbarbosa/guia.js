@@ -110,7 +110,7 @@ export const BUTTON_STATUS_MESSAGES = {
 
 ### CSS Styling
 
-**File**: `src/index.html` (lines 208-235)
+**File**: `src/index.html`
 
 ```css
 .button-status {
@@ -366,7 +366,7 @@ addButtonStatus(button, 'Custom message', 'info');
 
 ## References
 
-- [ARIA Status (w3.org)](https://www.w3.org/WAI/WAI-ARIA-1.2/#status)
+- [ARIA Status (w3.org)](https://www.w3.org/TR/wai-aria-1.2/#status)
 - [WCAG 2.1 Guidelines](https://www.w3.org/WAI/WCAG21/quickref/)
 - [Material Design 3 - Color](https://m3.material.io/styles/color/overview)
 - [MDN - aria-live](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-live)

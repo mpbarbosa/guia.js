@@ -105,7 +105,7 @@ Developer-specific documentation and references:
 
 Auto-generated documentation (should not be manually edited):
 
-- [api-generated/](./api-generated/) - JSDoc-generated API docs (ignored in git)
+- `api-generated/` - JSDoc-generated API docs (ignored in git; build it with `npm run docs:generate`)
 - [api/](./api/) - API documentation (may include generated content)
 
 ### 🗃️ Miscellaneous Archive
@@ -213,7 +213,7 @@ Found outdated information or broken links? Want to improve documentation?
 
 ## 📞 Need Help
 
-- **Questions?** Open a [GitHub Discussion](https://github.com/mpbarbosa/guia.js/discussions)
+- **Questions?** Open an [Issue](https://github.com/mpbarbosa/guia.js/issues)
 - **Bug reports?** Create an [Issue](https://github.com/mpbarbosa/guia.js/issues)
 - **General info?** See [README.md](../README.md)
 

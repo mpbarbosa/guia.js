@@ -82,6 +82,8 @@ if (missing.length > 0) {
      '^((?:\\.{1,2}/)+.*)\\.js$': '$1',
      // Mock static assets (CSS, images, etc.) so imports don't fail
      '\\.(css|less|scss|sass|png|jpg|gif|svg|woff|woff2|ttf|eot)$': '<rootDir>/__mocks__/fileMock.js',
+     // Vite `?url` asset imports (e.g. the maplibre-gl worker)
+     '\\?url$': '<rootDir>/__mocks__/urlMock.js',
    },
  
    // Try .ts before .js when resolving extensionless imports

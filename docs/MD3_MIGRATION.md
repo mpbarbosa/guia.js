@@ -50,7 +50,7 @@ guia_js currently uses Bootstrap 5.3 as its CSS framework, with 20+ custom CSS f
 
 **Note:** The service worker at `v1/service-worker.js` has a different scope (`/guia_js/v1/`) than the main app (`/guia_js/`), so both coexist without cache conflicts.
 
-**Update:** the app has moved to `https://guia.mpbarbosa.com/`, so the archive is now at `https://guia.mpbarbosa.com/v1/` (scopes `/v1/` and `/`). The old `/guia_js/…` URLs 301 to the same path on the subdomain.
+**Update:** the app has moved to `https://guia.mpbarbosa.com/`, so the archive is now at `https://guia.mpbarbosa.com/v1/` (scopes `/v1/` and `/`). The old `/guia_js/…` URLs keep working until they are switched to a 301 to the same path on the subdomain.
 
 ---
 

@@ -635,6 +635,40 @@ describe('HomeViewController - Event Listeners', () => {
     });
   });
   
+  describe('offline snapshot after reverse geocoding', () => {
+    // The position observer saves the snapshot before geocoding finishes, so
+    // without this the highlight cards stay at "—" until the next position.
+    test('saves the snapshot again when the reverse geocoder reports', async () => {
+      mockManager.reverseGeocoder = { subscribe: jest.fn(), unsubscribe: jest.fn() };
+      const persist = jest.spyOn(controller, '_persistOfflineSnapshot').mockResolvedValue(undefined);
+
+      await controller.init();
+
+      expect(mockManager.reverseGeocoder.subscribe).toHaveBeenCalledTimes(1);
+      const observer = mockManager.reverseGeocoder.subscribe.mock.calls[0][0];
+      persist.mockClear();
+      observer.update();
+      expect(persist).toHaveBeenCalledTimes(1);
+    });
+
+    test('unsubscribes the same observer on destroy', async () => {
+      mockManager.reverseGeocoder = { subscribe: jest.fn(), unsubscribe: jest.fn() };
+
+      await controller.init();
+      const observer = mockManager.reverseGeocoder.subscribe.mock.calls[0][0];
+      controller.destroy();
+
+      expect(mockManager.reverseGeocoder.unsubscribe).toHaveBeenCalledWith(observer);
+    });
+
+    test('tolerates a manager without a reverse geocoder', async () => {
+      delete mockManager.reverseGeocoder;
+
+      await expect(controller.init()).resolves.not.toThrow();
+      expect(() => controller.destroy()).not.toThrow();
+    });
+  });
+
   describe('_removeEventListeners()', () => {
     test('should remove location button listener on destroy', async () => {
       await controller.init();

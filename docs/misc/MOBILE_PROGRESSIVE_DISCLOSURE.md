@@ -370,7 +370,7 @@ class ProgressiveDisclosureManager {
 **Modified**:
 2. `src/index.html`:
 
-- Wrapped secondary sections in `<details>` (lines 611-643)
+- Wrapped secondary sections in `<details>`
 - Added progressive disclosure CSS (150+ lines)
 - Imported progressive-disclosure.js script
 - Sticky cards media query

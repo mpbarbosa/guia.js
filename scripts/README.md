@@ -181,9 +181,9 @@ npm run deploy
 
 **What it does** (each check stops the script before the next):
 
-1. **DNS**: asks the authoritative name server for the domain's A record and requires it to equal `EXPECTED_IP`. NXDOMAIN or a Cloudflare-proxied IP fails here.
+1. **DNS**: asks the authoritative name server for the domain's A record and requires it to equal `EXPECTED_IP`. NXDOMAIN, a Cloudflare-proxied IP, or any AAAA record fails here.
 2. **SSH**: runs a no-op remote command. A timeout usually means the EC2 security group does not allow port 22 from this machine; the error prints the current public IP.
-3. **certbot** (on the prod host): `nginx -t`, then `certbot certonly --nginx --non-interactive --keep-until-expiring --cert-name <domain> -d <domain>`, then the certificate details, a `certbot renew --dry-run`, and the renewal timer.
+3. **certbot** (on the prod host): `nginx -t`, then `certbot certonly --nginx --non-interactive --cert-name <domain> -d <domain>` (plus `--keep-until-expiring` on a real run, `--dry-run` otherwise), then the certificate details, a `certbot renew --dry-run`, and the renewal timer.
 
 Re-running is safe: `--keep-until-expiring` leaves a valid certificate alone. `--non-interactive` relies on the ACME account already registered on the host for the existing `www.mpbarbosa.com` certificate.
 

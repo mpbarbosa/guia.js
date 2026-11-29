@@ -35,7 +35,9 @@ stage B runs **on the prod host**.
 - **Live URL:** `https://guia.mpbarbosa.com/`. The `guia.mpbarbosa.com` nginx
   vhost has `root /var/www/mpbarbosa.com/guia_js`, so the staging subtree and
   both deploy stages are unchanged: only the public host differs. The old
-  `https://mpbarbosa.com/guia_js/` URL 301s to the subdomain.
+  `https://mpbarbosa.com/guia_js/` URL keeps answering 200 until the
+  path-preserving 301 to the subdomain is installed on the main vhost (a
+  separate step); after that it must 301.
 - **Prod host:** `ubuntu@18.229.20.196` (reports private hostname `ip-172-31-7-80`),
   driven non-interactively with `plink -batch -i ~/Downloads/web_server.ppk`
   (`pscp` for files). Host key is cached (`-batch` is safe); sudo is NOPASSWD —
@@ -110,9 +112,10 @@ curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
   https://guia.mpbarbosa.com/assets/main-<HASH>.js
 curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
   https://guia.mpbarbosa.com/libs/sidra/tab6579_municipios.json
-# The old path must still redirect to the subdomain, keeping the path:
+# Old path: 200 until the /guia_js/ redirect is installed; afterwards it must be
+# a path-preserving 301 (https://guia.mpbarbosa.com/index.html):
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" \
-  https://mpbarbosa.com/guia_js/index.html   # expect 301 https://guia.mpbarbosa.com/index.html
+  https://mpbarbosa.com/guia_js/index.html
 ```
 
 The live `<meta name="version">` must equal the release version **and** the served

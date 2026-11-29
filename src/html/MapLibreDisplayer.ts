@@ -10,7 +10,20 @@
  */
 
 import 'maplibre-gl/dist/maplibre-gl.css';
-import maplibregl from 'maplibre-gl';
+// Namespace import: maplibre-gl 6 ships ESM with no default export.
+import * as maplibregl from 'maplibre-gl';
+import type { Map as MapLibreMap, Marker, MapMouseEvent } from 'maplibre-gl';
+// maplibre-gl 6 loads its worker from a separate file, located at runtime
+// relative to its own module URL. After bundling that URL points into
+// dist/assets/, where the file is not, and every map shows "Worker failed to
+// load". `?url` makes Vite emit the worker as an asset and gives us its URL.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+
+// Must run before the first Map is created. Guarded because test doubles of
+// maplibre-gl do not all provide it.
+if (typeof maplibregl.setWorkerUrl === 'function') {
+  maplibregl.setWorkerUrl(maplibreWorkerUrl);
+}
 
 /** Free MapLibre demo tile style — no API key required. */
 const TILE_STYLE = 'https://demotiles.maplibre.org/style.json';
@@ -21,8 +34,8 @@ const DEFAULT_ZOOM = 3;
 export class MapLibreDisplayer {
   private _mapContainerId: string;
   private _toggleButtonId: string;
-  private _map: maplibregl.Map | null;
-  private _marker: maplibregl.Marker | null;
+  private _map: MapLibreMap | null;
+  private _marker: Marker | null;
   private _pendingLat: number | null;
   private _pendingLon: number | null;
   private _mapClickSubscribers: Set<(lat: number, lon: number) => void>;
@@ -145,7 +158,7 @@ export class MapLibreDisplayer {
       this._createMarker(lat, lon);
     });
 
-    this._map.on('click', (event) => {
+    this._map.on('click', (event: MapMouseEvent) => {
       const { lat: clickedLat, lng: clickedLon } = event.lngLat;
       this._mapClickSubscribers.forEach((handler) => handler(clickedLat, clickedLon));
     });

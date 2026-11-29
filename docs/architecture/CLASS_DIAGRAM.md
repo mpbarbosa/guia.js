@@ -562,13 +562,13 @@ AddressDataExtractor.setBairroChangeCallback(callback);
 guia_js/
 ├── src/
 │   ├── guia.js (4,196 lines)
-│   │   ├── Core Domain (lines 1-666)
-│   │   ├── Service Layer (lines 667-1617)
-│   │   ├── Data Processing (lines 1618-2441)
-│   │   │   ├── AddressExtractor (lines 1618-1703)
-│   │   │   ├── AddressCache (lines 1705-2268)
-│   │   │   └── AddressDataExtractor (lines 2270-2441)
-│   │   └── Presentation Layer (lines 2442-4196)
+│   │   ├── Core Domain
+│   │   ├── Service Layer
+│   │   ├── Data Processing
+│   │   │   ├── AddressExtractor
+│   │   │   ├── AddressCache
+│   │   │   └── AddressDataExtractor
+│   │   └── Presentation Layer
 │   └── guia_ibge.js (10 lines)
 ├── __tests__/ (5 test suites, 55 tests)
 ├── docs/

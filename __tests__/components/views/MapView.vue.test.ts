@@ -16,13 +16,15 @@ let mount: typeof import('@vue/test-utils')['mount'];
 let MapView: typeof import('../../../src/components/views/MapView.vue')['default'];
 
 beforeAll(async () => {
+  const mapLibreMock = {
+    Map: jest.fn(() => mockMap),
+    Marker: jest.fn(() => ({ setLngLat: jest.fn().mockReturnThis(), addTo: jest.fn() })),
+    NavigationControl: jest.fn(),
+  };
   await jest.unstable_mockModule('maplibre-gl', () => ({
     __esModule: true,
-    default: {
-      Map: jest.fn(() => mockMap),
-      Marker: jest.fn(() => ({ setLngLat: jest.fn().mockReturnThis(), addTo: jest.fn() })),
-      NavigationControl: jest.fn(),
-    },
+    default: mapLibreMock,
+    ...mapLibreMock,
   }));
 
   const testUtils = await import('@vue/test-utils');

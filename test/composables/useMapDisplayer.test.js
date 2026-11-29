@@ -25,13 +25,15 @@ const mapConstructorMock = jest.fn((options) => {
   return mockMapInstance;
 });
 
+const mapLibreMock = {
+  Map: mapConstructorMock,
+  Marker: jest.fn(() => mockMarkerInstance),
+  NavigationControl: jest.fn(),
+};
 jest.unstable_mockModule('maplibre-gl', () => ({
   __esModule: true,
-  default: {
-    Map: mapConstructorMock,
-    Marker: jest.fn(() => mockMarkerInstance),
-    NavigationControl: jest.fn(),
-  },
+  default: mapLibreMock,
+  ...mapLibreMock,
 }));
 
 // Mock vue lifecycle hooks (package name)

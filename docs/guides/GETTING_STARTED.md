@@ -317,7 +317,7 @@ python3 -m http.server 9000
 Edit `src/views/home.js`:
 
 ```javascript
-// Find this line (around line 50)
+// Find this line
 console.log('Home view initialized');
 
 // Change to:

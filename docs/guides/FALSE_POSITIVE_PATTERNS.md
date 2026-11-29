@@ -66,7 +66,7 @@ class Chronometer {
 
 #### Examples from Documentation
 
-**File**: `docs/TESTING_HTML_GENERATION.md` (lines 135-136)
+**File**: `docs/TESTING_HTML_GENERATION.md`
 
 ```javascript
 const closingTags = (html.match(/<\/\w+>/g) || []).length;
@@ -111,7 +111,7 @@ const selfClosingTags = (html.match(/<\w+[^>]*\/>/g) || []).length;
 
 #### Examples from Documentation
 
-**File**: `docs/INDEX.md` (line 32)
+**File**: `docs/INDEX.md`
 
 ```markdown
 - Directory structure explanation (/src for library organization)

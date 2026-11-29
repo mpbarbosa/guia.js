@@ -529,7 +529,6 @@ When adding new documentation:
 ### Getting Help
 
 - **Issues**: [GitHub Issues](https://github.com/mpbarbosa/guia.js/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/mpbarbosa/guia.js/discussions)
 - **Email**: See repository contact information
 
 ### Reporting Documentation Issues

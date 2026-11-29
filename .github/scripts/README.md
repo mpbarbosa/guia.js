@@ -16,7 +16,7 @@
 **Purpose**: Validates version consistency across project files
 **Usage**: `./.github/scripts/check-version-consistency.sh`
 **npm script**: `npm run check:version`
-**Documentation**: README.md (line 829)
+**Documentation**: README.md
 
 **Checks**:
 
@@ -190,7 +190,7 @@ Executed by the `bump-sw-cache.yml` workflow after pushes to `main`.
 **Purpose**: Generates jsDelivr CDN URLs for the current version
 **Usage**: `./.github/scripts/cdn-delivery.sh`
 **npm script**: `npm run cdn:generate`
-**Documentation**: README.md (comprehensive - lines 850-940)
+**Documentation**: README.md (comprehensive)
 
 **Output**: `cdn-urls.txt` with distribution URLs
 
@@ -310,7 +310,7 @@ npm install    # Reinstall original dependencies
 
 **Related Documentation**:
 
-- copilot-instructions.md (line 101) - jsdom upgrade validation process
+- copilot-instructions.md - jsdom upgrade validation process
 - Issue #114 - jsdom ES module compatibility resolution
 
 ---

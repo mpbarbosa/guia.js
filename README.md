@@ -1851,7 +1851,6 @@ ISC License - See repository for details
 
 - **Documentation**: [docs/INDEX.md](docs/INDEX.md)
 - **Issues**: [GitHub Issues](https://github.com/mpbarbosa/guia.js/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/mpbarbosa/guia.js/discussions)
 
 ---
 

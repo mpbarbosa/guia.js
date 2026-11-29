@@ -923,14 +923,13 @@ npm run prepare
 - [User Guide](../user/USER_GUIDE.md)
 - [Testing Guide](../testing/TESTING.md)
 - [Contributing Guidelines](../../.github/CONTRIBUTING.md)
-- [Quick Reference Card](../guides/QUICK_REFERENCE_CARD.md)
+- [API Quick Reference](../api/API_QUICK_REFERENCE.md)
 
 ---
 
 ## Getting Help
 
 - **Issues**: [GitHub Issues](https://github.com/mpbarbosa/guia.js/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/mpbarbosa/guia.js/discussions)
 - **Documentation**: See [docs/](../) directory
 
 ---

@@ -31,9 +31,9 @@ const errorMap = { /* ... */ };
 
 **Files Using This Pattern**:
 
-- `docs/issue-189/CREATE_ISSUES_GUIDE.md` (line 572)
-- `docs/issue-189/ISSUE_189_NEXT_STEPS.md` (line 473)
-- `docs/ESLINT_CONFIGURATION_ISSUE_ANALYSIS.md` (lines 87, 147, 270)
+- `docs/issue-189/CREATE_ISSUES_GUIDE.md`
+- `docs/issue-189/ISSUE_189_NEXT_STEPS.md`
+- `docs/ESLINT_CONFIGURATION_ISSUE_ANALYSIS.md`
 
 **Why Valid**: This is a standard documentation convention to indicate "implementation details omitted" without cluttering examples with unnecessary code.
 
@@ -54,7 +54,7 @@ content = content.replace(/AddressDataExtractor\./g, 'AddressCache.getInstance()
 
 **Files Using This Pattern**:
 
-- `docs/STATIC_WRAPPER_ELIMINATION.md` (line 590)
+- `docs/STATIC_WRAPPER_ELIMINATION.md`
 
 **Why Valid**: This is actual JavaScript code showing how to perform mass refactoring with regex replacements.
 
@@ -116,7 +116,7 @@ Source Directory Details: Timing module (/src/timing/)
 
 **Files Using This Pattern**:
 
-- `docs/INDEX.md` (lines 82, 85)
+- `docs/INDEX.md`
 
 **Why Valid**: These are descriptive references to directory structure, not hyperlinks or code paths.
 

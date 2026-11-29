@@ -93,7 +93,7 @@ regiaoMetropolitanaFormatada() {
 
 #### 2. AddressExtractor (src/data/AddressExtractor.js)
 
-**Added Extraction Logic** (after line 105):
+**Added Extraction Logic**:
 
 ```javascript
 // Map metropolitan region information (Região Metropolitana)
@@ -133,7 +133,7 @@ update(addressData, enderecoPadronizado) {
 
 #### 4. HTML Template (src/index.html)
 
-**Modified Municipality Card** (line 494-497):
+**Modified Municipality Card**:
 
 ```html
 <div class="highlight-card" role="region" aria-labelledby="municipio-label">
@@ -151,7 +151,7 @@ update(addressData, enderecoPadronizado) {
 
 #### 5. CSS Styling (src/highlight-cards.css)
 
-**Added Class** (after line 54):
+**Added Class**:
 
 ```css
 /* Metropolitan Region - Reduced prominence */

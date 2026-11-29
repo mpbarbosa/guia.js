@@ -91,15 +91,15 @@ Classes that **publish events** by maintaining an `observerSubject` instance.
 #### Subject Behavior
 
 ```javascript
-// Initialization (line 220)
+// Initialization
 this.observerSubject = new ObserverSubject();
 
-// Custom notification method (lines 305-307)
+// Custom notification method
 notifyObservers(posEvent, data = null, error = null) {
     this.observerSubject.notifyObservers(this, posEvent, data, error);
 }
 
-// Mixin delegation (line 493)
+// Mixin delegation
 Object.assign(PositionManager.prototype, withObserver({ excludeNotify: true }));
 // Provides: subscribe(), unsubscribe()
 ```

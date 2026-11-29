@@ -1,6 +1,6 @@
 # 🗺️ Guia Turístico — Project Roadmap
 
-**Current Version**: `0.28.16-alpha` | **Status**: Active Development
+**Current Version**: `0.28.19` | **Status**: Active Development
 **Last Updated**: 2026-05-28
 
 ---
@@ -145,8 +145,8 @@ Issues identified from `.ai_workflow` workflow runs and resolved via the `audit-
 | RI-009 | Broken script references in workflow-automation and infrastructure docs | docs-outdated | Added `⚠️ Not implemented` notices to 5 files (`AUTOMATION_TOOLS.md`, `AUTOMATION_SUMMARY.md`, `FINAL_AUTOMATION_SUMMARY.md`, `WORKFLOW_OPTIMIZATION_COMBINED.md`, `GIT_HOOKS_INVESTIGATION.md`) for 17 missing scripts | fc58b57 |
 | RI-010 | MD032 violations in `fix-log-issues` SKILL.md | markdown-lint | Added blank lines before each numbered list in Fix procedure blocks; `npm run lint:md` exits 0 | ab9f9c8 |
 | RI-011 | Version mismatch: `APP_VERSION.patch` was 5 in `src/config/defaults.ts` | docs-outdated | Updated `patch: 5` to `patch: 6`; `npm run check:version` exits 0 | d383354 |
-| RI-012 | MD031 violation in `.github/skills/copy-ts-to-paraty/SKILL.md` line 272 | markdown-lint | Added blank line before fenced code block; `npm run lint:md` exits 0 | f676312 |
-| RI-013 | MD032 violation in `docs/throttle-geolocation.md` line 4 | markdown-lint | Added blank line before list in blockquote; `npm run lint:md` exits 0 | bda4c6a |
+| RI-012 | MD031 violation in `.github/skills/copy-ts-to-paraty/SKILL.md` | markdown-lint | Added blank line before fenced code block; `npm run lint:md` exits 0 | f676312 |
+| RI-013 | MD032 violation in `docs/throttle-geolocation.md` | markdown-lint | Added blank line before list in blockquote; `npm run lint:md` exits 0 | bda4c6a |
 | RI-014 | Version mismatch: `APP_VERSION.patch` was 6 in `src/config/defaults.ts` | docs-outdated | Updated `patch: 6` to `patch: 7`; `npm run check:version` exits 0 | 9238ce7 |
 | RI-015 | Undocumented `__mocks__` directory | undocumented-directory | Created `__mocks__/README.md` describing `fileMock.js` purpose and when to add new mocks; `npm run lint:md` exits 0 | 522982b |
 | RI-016 | Broken references to missing guide files in `CONTRIBUTING.md` | docs-outdated | Created 8 missing guide files: `JSDOC_GUIDE.md`, `REFERENTIAL_TRANSPARENCY.md`, `CODE_REVIEW_GUIDE.md`, `TDD_GUIDE.md`, `UNIT_TEST_GUIDE.md`, `LOW_COUPLING_GUIDE.md`, `HIGH_COHESION_GUIDE.md`, `docs/PROJECT_PURPOSE_AND_ARCHITECTURE.md`; `npm run lint:md` exits 0 | ca29e3e |
@@ -162,7 +162,7 @@ Issues identified from `.ai_workflow` workflow runs and resolved via the `audit-
 | RI-026 | Markdown lint violations in 8 other project files | markdown-lint | Fixed MD003/MD024/MD055/MD056 violations in CHANGELOG.md and 7 other files; `npm run lint:md` exits 0 | b16bacb |
 | RI-027 | `APP_VERSION.patch` was 10 instead of 12 in `src/config/defaults.ts` | docs-outdated | Updated `patch: 10` → `patch: 12`; `tsc --noEmit` exits 0 | 24b2a70 |
 | RI-028 | Missing `"private": true` in `package.json` | dependency-warning | Added `"private": true` after version field | 4aa43e7 |
-| RI-029 | Broken link to non-existent `FALSE_POSITIVE_PATTERNS.md` in `docs/INDEX.md` line 61 | docs-outdated | Replaced with valid link to `.github/CONTRIBUTING.md` | a4aa69a |
+| RI-029 | Broken link to non-existent `FALSE_POSITIVE_PATTERNS.md` in `docs/INDEX.md` | docs-outdated | Replaced with valid link to `.github/CONTRIBUTING.md` | a4aa69a |
 | RI-030 | `navigator.permissions` not restored after 4 tests in `onboarding.test.ts` | missing-test-coverage | Added `beforeEach`/`afterEach` to save and restore `navigator.permissions`; 10/10 tests pass | e5ac928 |
 | RI-031 | Browser `fetch()` fallback in `ReverseGeocoder.ts` has no AbortController | missing-test-coverage | Added `AbortController` to native `fetch()` path only; stored as `_abortController` instance field; `tsc --noEmit` exits 0 | 7b4c2a5 |
 | RI-032 | Unsafe `as Record<string, unknown>` casts in `address-parser.ts` without validation | typescript-issue | Added `isRecord()` type guard; guard is called before each cast; 49/49 tests pass | 85948b9 |

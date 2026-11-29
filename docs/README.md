@@ -213,7 +213,7 @@ Found outdated information or broken links? Want to improve documentation?
 
 ## 📞 Need Help
 
-- **Questions?** Open a [GitHub Discussion](https://github.com/mpbarbosa/guia.js/discussions)
+- **Questions?** Open an [Issue](https://github.com/mpbarbosa/guia.js/issues)
 - **Bug reports?** Create an [Issue](https://github.com/mpbarbosa/guia.js/issues)
 - **General info?** See [README.md](../README.md)
 

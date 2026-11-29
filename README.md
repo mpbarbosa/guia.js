@@ -4,13 +4,15 @@
 
 Last Updated: 2026-05-28
 Status: Active
-version: 0.28.18
+version: 0.28.19
 
 ---
 
 [![Tests](https://img.shields.io/badge/tests-3074%20passing%20%2F%203242%20total-green)](https://github.com/mpbarbosa/guia.js)
 [![Version](https://img.shields.io/badge/version-0.28.16--alpha-blue)](https://github.com/mpbarbosa/guia.js)
 [![License](https://img.shields.io/badge/license-ISC-blue)](https://github.com/mpbarbosa/guia.js)
+
+**Live app:** <https://guia.mpbarbosa.com/>
 
 > **Note on Test Status**: This repository keeps separate default, non-E2E, E2E, and Playwright test commands. Use the Testing section below to check the current suite status instead of relying on cached prose counts.
 

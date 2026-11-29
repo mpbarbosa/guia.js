@@ -53,7 +53,7 @@ Navigate to the application in your web browser:
 
 - **Local Development**: `http://localhost:9000/src/index.html`
 - **CDN Version**: Use the jsDelivr CDN links (see README.md)
-- **Integrated Website**: Access through mpbarbosa.com
+- **Live Website**: <https://guia.mpbarbosa.com/>
 
 #### 2. Grant Location Permissions
 

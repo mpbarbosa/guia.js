@@ -135,6 +135,10 @@
 6. If `git status --porcelain -- guia_js` reports changes: runs `git add -A -- guia_js`, commits with the `guia_js` version + source SHA, and pushes
 7. Skips the git step entirely if there are no `guia_js` changes
 
+The staged `guia_js/` subtree becomes public at <https://guia.mpbarbosa.com/> once
+the prod host syncs the staging repo (nginx serves that host from
+`/var/www/mpbarbosa.com/guia_js`).
+
 **Example**:
 
 ```bash
@@ -147,6 +151,43 @@ MPBARBOSA_COM_ROOT=~/repos/mpbarbosa.com ./scripts/deploy.sh
 # Via npm
 npm run deploy
 ```
+
+---
+
+### 4a. issue-cert.sh
+
+**Path**: `scripts/issue-cert.sh`
+**Purpose**: From a workstation, SSH into the prod web server and issue the Let's Encrypt certificate for `guia.mpbarbosa.com` with `certbot certonly --nginx`. It only obtains the certificate; nginx vhosts are not touched.
+**Usage**: `./scripts/issue-cert.sh [--dry-run] [-h|--help]`
+
+**Arguments**:
+
+| Flag | Description |
+|------|-------------|
+| `--dry-run` | Run the challenge against the Let's Encrypt staging CA; no certificate is saved |
+| `-h`, `--help` | Show help message and exit |
+
+**Environment variables**:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PROD_HOST` | `ubuntu@18.229.20.196` | SSH target |
+| `EXPECTED_IP` | `18.229.20.196` | IP the domain must resolve to |
+| `CERT_DOMAIN` | `guia.mpbarbosa.com` | Domain to certify |
+| `AUTH_NS` | `dina.ns.cloudflare.com` | Authoritative name server queried for the A record |
+| `SSH_KEY_PPK` | `~/Downloads/web_server.ppk` | PuTTY key, used with `plink` when both exist |
+| `SSH_KEY` | (empty) | OpenSSH key for `ssh -i`, used when `plink`/PPK are unavailable |
+| `SSH_TIMEOUT` | `20` | Seconds allowed for the SSH reachability probe |
+
+**What it does** (each check stops the script before the next):
+
+1. **DNS**: asks the authoritative name server for the domain's A record and requires it to equal `EXPECTED_IP`. NXDOMAIN or a Cloudflare-proxied IP fails here.
+2. **SSH**: runs a no-op remote command. A timeout usually means the EC2 security group does not allow port 22 from this machine; the error prints the current public IP.
+3. **certbot** (on the prod host): `nginx -t`, then `certbot certonly --nginx --non-interactive --keep-until-expiring --cert-name <domain> -d <domain>`, then the certificate details, a `certbot renew --dry-run`, and the renewal timer.
+
+Re-running is safe: `--keep-until-expiring` leaves a valid certificate alone. `--non-interactive` relies on the ACME account already registered on the host for the existing `www.mpbarbosa.com` certificate.
+
+**Exit codes**: `0` certificate issued or already valid, `1` a check or remote step failed, `2` bad usage.
 
 ---
 

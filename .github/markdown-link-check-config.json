@@ -11,6 +11,12 @@
     },
     {
       "pattern": "^http://localhost"
+    },
+    {
+      "pattern": "^https://api.allorigins.win"
+    },
+    {
+      "pattern": "^https://www.ibge.gov.br"
     }
   ],
   "replacementPatterns": [],

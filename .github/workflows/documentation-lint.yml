@@ -47,6 +47,8 @@ jobs:
           use-verbose-mode: 'yes'
           config-file: '.github/markdown-link-check-config.json'
           check-modified-files-only: 'yes'
+          # The action defaults to "master", which this repo does not have.
+          base-branch: 'main'
   
   line-number-check:
     name: Deprecation Check (Line Numbers)
@@ -89,7 +91,16 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
-      
+
+      # npm test maps paraty_geocore.js, paraty_geoservices and bessa_patterns.ts
+      # to sibling checkouts (package.json jest.moduleNameMapper). Absent on a
+      # runner, so clone them, as the other test jobs do. All three are public.
+      - name: Checkout sibling repositories
+        run: |
+          for repo in paraty_geocore.js paraty_geoservices bessa_patterns.ts; do
+            git clone --depth 1 "https://github.com/mpbarbosa/$repo.git" "../$repo"
+          done
+
       - name: Run tests
         run: npm test
       

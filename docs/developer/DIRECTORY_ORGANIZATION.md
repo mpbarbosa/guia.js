@@ -263,8 +263,8 @@ They are gitignored and should not be committed to version control.
 
 **Purpose**: Jest test runner cache for faster test execution
 **Contents**: Transformed test files and execution cache
-**Maintenance**: Automatically cleared by Jest (configured in `package.json`)
-**Configuration**: `"cacheDirectory": ".jest-cache"` in `jest` section of `package.json`
+**Maintenance**: Automatically cleared by Jest (configured in `jest.config.js`)
+**Configuration**: `"cacheDirectory": ".jest-cache"` in `jest.config.js`
 **Status**: Excluded from version control (`.gitignore`)
 
 ### `.pytest_cache/`

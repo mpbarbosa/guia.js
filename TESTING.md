@@ -23,3 +23,7 @@ npm run test:all         # Validação de sintaxe + suíte padrão
 - **[docs/DOCKER_TESTING.md](docs/DOCKER_TESTING.md)** — Execução dos testes em Docker
 - **[.github/TDD_GUIDE.md](.github/TDD_GUIDE.md)** — Guia de desenvolvimento orientado a testes
 - **[.github/UNIT_TEST_GUIDE.md](.github/UNIT_TEST_GUIDE.md)** — Boas práticas para testes unitários
+
+---
+
+_Last updated automatically: 

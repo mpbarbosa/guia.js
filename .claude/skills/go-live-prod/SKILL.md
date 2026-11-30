@@ -3,9 +3,10 @@ name: go-live-prod
 description: >
   Deploy the current guia_js main-branch release LIVE to production at
   https://guia.mpbarbosa.com/. Two stages: publish the built dist/ into the
-  mpbarbosa.com staging repo from the dev box (npm run deploy), then go live on
-  the prod web server over SSH by rsyncing the staging repo into
-  /var/www/mpbarbosa.com. Use when the user asks to "deploy guia_js to prod",
+  mpbarbosa.com staging repo from the dev box (npm run deploy), then the prod
+  host (Lightsail host-c) copies the staging repo into /var/www/mpbarbosa.com,
+  on its own git_sync cron within 10 minutes or right away over SSM. Use when
+  the user asks to "deploy guia_js to prod",
   "go live", "ship it", or "release to production" — the step BEYOND the release
   pipeline's publish, which only stages and never updates the running site.
 ---
@@ -13,9 +14,10 @@ description: >
 ## Overview
 
 guia_js is a **static Vite SPA** (no server, no systemd, no /api/health). Going
-live is a **two-stage, three-repo** flow, and there is **no CI auto-deploy** — a
+live is a **two-stage, three-repo** flow, and there is **no CI auto-deploy**. A
 push to the `mpbarbosa.com` repo only *stages*; the live site changes only when
-stage B runs **on the prod host**.
+stage B runs **on the prod host**. The host's `git_sync` cron runs stage B by
+itself after every staging push, so stage B is usually "wait, then verify".
 
 - **guia_js** — builds `dist/` and publishes it into the staging repo.
 - **mpbarbosa.com** — a git-versioned **staging** repo aggregating every
@@ -25,7 +27,7 @@ stage B runs **on the prod host**.
 
 > **Authorization gate.** Stages A–B are outward-facing production actions. The
 > auto-mode permission classifier **will block** `npm run deploy` and every
-> `plink`/SSH command (even a read-only recon) unless the user has **explicitly**
+> command sent to the prod host (SSM or SSH) unless the user has **explicitly**
 > authorized a production deploy in this session. Get that explicit "yes, deploy
 > to prod" first. If the classifier still blocks a command, **stop and ask the
 > user to approve it** (or run it themselves) — never work around the denial.
@@ -35,20 +37,32 @@ stage B runs **on the prod host**.
 - **Live URL:** `https://guia.mpbarbosa.com/`. The `guia.mpbarbosa.com` nginx
   vhost has `root /var/www/mpbarbosa.com/guia_js`, so the staging subtree and
   both deploy stages are unchanged: only the public host differs. The old
-  `https://mpbarbosa.com/guia_js/` URL keeps answering 200 until the
-  path-preserving 301 to the subdomain is installed on the main vhost (a
-  separate step); after that it must 301.
-- **Prod host:** `ubuntu@18.229.20.196` (reports private hostname `ip-172-31-7-80`),
-  driven non-interactively with `plink -batch -i ~/Downloads/web_server.ppk`
-  (`pscp` for files). Host key is cached (`-batch` is safe); sudo is NOPASSWD —
-  but **stage B needs no sudo**: `/var/www/mpbarbosa.com` is owned by and writable
-  by `ubuntu`. (Same box as agora — see its `reference_prod_ssh_access_plink`.)
+  `https://mpbarbosa.com/guia_js/` URL answers a path-preserving 301 to the
+  subdomain.
+- **Prod host:** Lightsail `host-c`, static IP `54.232.65.219`, SSM managed
+  instance **`mi-08b81ea9a80eda757`**, since the cutover of 2026-11-30 ~14:50Z
+  (`devops/fleet/phase3/LIGHTSAIL_MIGRATION.md`). Every name, `guia.` included,
+  resolves there. It is the same box as agora and brasileirao, so a command
+  there affects all of them.
+- **Reach it over SSM**, not SSH: `mpbarbosa_site/shell_scripts/run_on_prod_via_ssm.sh`
+  with `PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb`. **That runner's
+  default instance is still the old host**, so always pass `PROD_INSTANCE_ID`.
+  SSM commands run **as root**; anything that writes the web root or the
+  checkouts must drop to `ubuntu` (see stage B). SSH on port 22 is open only from
+  the owner's IP, and the `web_server.ppk` key and host-c's host key have not
+  been set up for this flow.
+- **Old host `18.229.20.196` (EC2 `i-0ca13c62d0d9d0d00`, "Host A") is retired.**
+  It is out of DNS, its `git_sync` cron is commented out (`#HOST-A-POST-CUTOVER#`),
+  and it is due to be stopped on 2026-12-02. Do not deploy there: nothing it
+  serves is reachable.
+- **Stage B runs as `ubuntu`:** `/var/www/mpbarbosa.com` and the checkouts under
+  `~ubuntu/Documents/GitHub/` are owned by it, and the cron runs as it.
 - **No version guard.** Unlike agora's `go-live`, stage B is a plain rsync — it
   always overwrites, no strict "payload > live" check. A version bump is therefore
   **not required to roll out**, but you should still bump so the live `<meta
   name="version">` and `check-version-consistency` reflect the release.
 - **The dev box is not the prod host** (`/var/www/mpbarbosa.com` does not exist
-  locally). Stage B must run over SSH on `18.229.20.196`.
+  locally). Stage B runs on host-c.
 - **`scripts/deploy.sh` refuses a dirty tree** — both the guia_js worktree and the
   sibling `mpbarbosa.com` checkout must be clean.
 
@@ -82,25 +96,54 @@ cd ~/Documents/GitHub/guia_js && npm run deploy
 ```
 
 Ends with `✓ Deployment complete.` and a `mpbarbosa.com` push line
-(`<old>..<new>  main -> main`). Note that new SHA — stage B's `git pull` on prod
-must fast-forward to it.
+(`<old>..<new>  main -> main`). Note that new SHA and the push time: stage B
+must land exactly that SHA.
 
 ## Stage B — Go live on the prod host
 
-**Requires explicit authorization.** `mpbarbosa_site/shell_scripts/prod_deploy.sh`
-pulls the staging repo and runs
-`sync_to_staging.sh --step2 --production-dir /var/www/mpbarbosa.com`:
+The web root is written only by `sync_to_staging.sh --step2`. host-c's `ubuntu`
+crontab runs `devops/scripts/git_sync.sh` at every 10th minute. When its pull
+advances the staging checkout, it runs `devops/copa_2026/prod_deploy.sh`, which
+runs step 2 as `ubuntu`. Usually you only have to wait.
+
+**B1. Wait for the cron.** Poll the live site (see Verify) until it serves the
+new `main-<hash>.js`, for up to two cron ticks after the push (~20 min).
+
+**B2. If it has not landed, ask the host why** (read-only; compares GitHub, the
+staging checkout and the web root, and greps the cron log for this deploy):
 
 ```bash
-plink -batch -i ~/Downloads/web_server.ppk ubuntu@18.229.20.196 \
-  "bash -lc 'cd ~/Documents/GitHub/mpbarbosa_site && ./shell_scripts/prod_deploy.sh'"
+cd ~/Documents/GitHub/mpbarbosa_site && \
+  PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb \
+  ./shell_scripts/run_on_prod_via_ssm.sh shell_scripts/check_prod_deploy.sh
 ```
 
-Expect: `Updating <old>..<new> … Fast-forward` listing the `guia_js/assets/*`
-changes, then `✓ Step 2 completed successfully! Files deployed to production web
-server`. (Optional read-only recon first: `git -C ~/Documents/GitHub/mpbarbosa.com
-rev-parse --short HEAD` on the box should match stage A's pushed SHA before you
-run, and `test -w /var/www/mpbarbosa.com` should pass.)
+- `staging clone` still behind GitHub: the cron has not run, or it skipped a
+  dirty checkout. Read its `git_sync.log` lines.
+- staging at the new SHA, web root behind, and `sync_to_staging failed` in the
+  log: step 2 aborted. The cron **will not retry** until the next staging push,
+  because it deploys only on a pull that advanced. The known cause is a
+  root-owned dir under `/var/www/mpbarbosa.com/.backups`, listed under "Not
+  owned by ubuntu". Step 2 keeps the newest 3 backups and `rm -rf`s the rest,
+  and that `rm` fails on root's files.
+
+**B3. Publish now** (authorization required). Run the cron's own step 2 as
+`ubuntu`. Root-owned backup dirs are handed to `ubuntu` first, so the rotation
+can delete them:
+
+```bash
+cd ~/Documents/GitHub/mpbarbosa_site && \
+  PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb \
+  ./shell_scripts/run_on_prod_via_ssm.sh \
+  ~/Documents/GitHub/guia_js/.claude/skills/go-live-prod/step2_as_ubuntu.sh
+```
+
+Expect `✓ Step 2 completed successfully!` and `web root now references:
+assets/main-<hash>.js` with stage A's hash. **Do not use
+`mpbarbosa_site/shell_scripts/prod_deploy.sh` for this.** It runs step 2 as root
+over SSM, which also restarts nginx and `busca_vagas_node_app` and leaves the
+root-owned backups that break the next cron deploy. Its default instance is
+also still the old host.
 
 ## Verify
 
@@ -112,10 +155,11 @@ curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
   https://guia.mpbarbosa.com/assets/main-<HASH>.js
 curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
   https://guia.mpbarbosa.com/libs/sidra/tab6579_municipios.json
-# Old path: 200 until the /guia_js/ redirect is installed; afterwards it must be
-# a path-preserving 301 (https://guia.mpbarbosa.com/index.html):
+# Old path: a path-preserving 301 to the subdomain:
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" \
-  https://mpbarbosa.com/guia_js/index.html
+  https://mpbarbosa.com/guia_js/index.html   # 301 https://guia.mpbarbosa.com/index.html
+# The answer came from host-c, not a stale resolver:
+dig +short guia.mpbarbosa.com                # 54.232.65.219
 ```
 
 The live `<meta name="version">` must equal the release version **and** the served
@@ -126,7 +170,7 @@ cache). `libs/sidra/tab6579_municipios.json` must be `200 application/json`.
 
 ```
 ✓ Stage A   Published dist/ → mpbarbosa.com/guia_js, pushed staging (<old>..<new>)
-✓ Stage B   prod_deploy.sh: pulled staging on prod, rsynced to /var/www/mpbarbosa.com
+✓ Stage B   host-c step 2 (cron at HH:MM, or step2_as_ubuntu.sh over SSM) → /var/www/mpbarbosa.com
 ✓ Verified  https://guia.mpbarbosa.com/ → 200, meta version X.Y.Z, serving main-<hash>.js
 ✓ Sanity    new JS bundle 200; libs/sidra/tab6579_municipios.json 200 application/json
 ```
@@ -137,7 +181,9 @@ cache). `libs/sidra/tab6579_municipios.json` must be `200 application/json`.
   ask — never work around the denial.
 - **Both worktrees clean** (`deploy.sh` enforces this).
 - **Never build on the prod host** — stage B is build-free (rsync only).
+- **Never run step 2 as root.** SSM sessions are root, so drop to `ubuntu`
+  (`step2_as_ubuntu.sh` does).
 - **Verify the live meta version AND the served asset hash** before declaring
   success — an unchanged hash means a cache/skip, not a rollout.
 - Don't force-push; report the failing step marker (`==> [N/5]` for deploy.sh, or
-  the prod `Fast-forward`/`Step 2` line) rather than retrying silently.
+  the host's `sync_to_staging failed`/`Step 2` line) rather than retrying silently.

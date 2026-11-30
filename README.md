@@ -315,7 +315,7 @@ The `scripts/` directory contains standalone shell scripts for maintenance, depl
 
 | Script | Purpose | Arguments | Related modules |
 |--------|---------|-----------|-----------------|
-| `scripts/fix-console-logging.sh` | Replace direct `console.*` calls with centralized logger | *(none)* | `src/utils/logger.js` |
+| `scripts/fix-console-logging.sh` | Replace direct `console.*` calls with centralized logger | *(none)* | `src/utils/logger.ts` |
 | `scripts/update-doc-dates.sh` | Update "Last Updated" dates in git-modified `.md` files | *(none)* | `docs/` |
 | `scripts/update-test-counts.sh` | Refresh the managed README test-status summary after a clean non-E2E Jest run | *(none)* | `README.md`, `jest.config.unit.js` |
 | `scripts/deploy-preflight.sh` | Production deployment pre-flight checklist (build + file checks + live smoke test) | *(none)* | `dist/`, `libs/sidra/tab6579_municipios.json`, `vite.config.js` |

@@ -11,12 +11,23 @@ import { fileURLToPath } from 'url';
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 // Plugin: resolve .js imports to .ts when the .ts file exists (gradual migration support)
+//
+// enforce: 'pre' is required. Without it Vite's built-in resolver runs first,
+// finds a same-named .js file on disk and never consults this plugin, so a
+// stale .js twin of a .ts module silently ships in the bundle (it did, for
+// five src/utils/ modules, until they were deleted). Running first makes the
+// .ts sibling always win. Importers inside node_modules are left alone so a
+// package that ships .ts sources next to its compiled .js keeps resolving to
+// the compiled output.
 function resolveJsToTs() {
   return {
     name: 'resolve-js-to-ts',
+    enforce: 'pre',
     resolveId(source, importer) {
       if (!source.startsWith('.') || !source.endsWith('.js') || !importer) return null;
-      const base = resolve(dirname(importer), source);
+      const importerPath = importer.split('?')[0];
+      if (importerPath.includes('/node_modules/')) return null;
+      const base = resolve(dirname(importerPath), source);
       const tsPath = base.replace(/\.js$/, '.ts');
       if (existsSync(tsPath)) return tsPath;
       return null;

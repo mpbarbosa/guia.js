@@ -129,14 +129,34 @@ cd ~/Documents/GitHub/mpbarbosa_site && \
 
 **B3. Publish now** (authorization required). Run the cron's own step 2 as
 `ubuntu`. Root-owned backup dirs are handed to `ubuntu` first, so the rotation
-can delete them:
+can delete them. Pass the **full** staging SHA stage A pushed. An abbreviated
+one is refused:
 
 ```bash
+sha=$(git -C ~/Documents/GitHub/mpbarbosa.com rev-parse HEAD)   # right after stage A
 cd ~/Documents/GitHub/mpbarbosa_site && \
   PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb \
   ./shell_scripts/run_on_prod_via_ssm.sh \
-  ~/Documents/GitHub/guia_js/.claude/skills/go-live-prod/step2_as_ubuntu.sh
+  ~/Documents/GitHub/guia_js/.claude/skills/go-live-prod/step2_as_ubuntu.sh "$sha"
 ```
+
+The path is on the dev box: the SSM runner reads the file and ships its contents
+to the host, so the helper does not need to exist there. The helper fetches,
+then fast-forwards the staging checkout to exactly `<staging-sha>`, never to a
+newer tip. It aborts without deploying, and without moving the checkout, when:
+
+- the SHA is missing or not 40 hex characters;
+- another run of the helper holds its lock (`/run/lock/mpbarbosa-step2.lock`);
+- `git_sync` or step 2 is already running;
+- a backup dir cannot be handed to `ubuntu`;
+- the staging checkout has local changes;
+- the SHA is not on the staging branch, or the checkout is already past it,
+  meaning someone else's push or the cron got there first.
+
+The cron takes no lock, so the `git_sync` check only covers a tick already
+running when the helper starts. Do not run B3 in the minute a tick starts (the
+minutes ending in 0). `__tests__/skills/step2_as_ubuntu.test.js` drives every
+one of these branches against stubs.
 
 Expect `✓ Step 2 completed successfully!` and `web root now references:
 assets/main-<hash>.js` with stage A's hash. **Do not use

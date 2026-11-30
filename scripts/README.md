@@ -160,6 +160,8 @@ npm run deploy
 **Purpose**: From a workstation, SSH into the prod web server and issue the Let's Encrypt certificate for `guia.mpbarbosa.com` with `certbot certonly --nginx`. It only obtains the certificate; nginx vhosts are not touched.
 **Usage**: `./scripts/issue-cert.sh [--dry-run] [-h|--help]`
 
+**Before the first run against host-c**: the SSH probe runs in batch mode, so it fails until host-c's host key is trusted on this machine and its `authorized_keys` holds the key you use. Neither was set up when the defaults moved to host-c on 2026-11-30. Compare the fingerprint with the Lightsail console before accepting it once interactively. Certificate renewal does not need this script: it runs on host-c's own `certbot` timer.
+
 **Arguments**:
 
 | Flag | Description |

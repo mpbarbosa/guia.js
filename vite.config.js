@@ -3,6 +3,12 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { resolve, dirname } from 'path';
 import { existsSync, readFileSync, readdirSync } from 'fs';
+import { fileURLToPath } from 'url';
+
+// Filesystem path of this repository. fileURLToPath (not new URL().pathname),
+// so a checkout path with spaces or other escaped characters, or a Windows
+// path, resolves correctly.
+const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 // Plugin: resolve .js imports to .ts when the .ts file exists (gradual migration support)
 function resolveJsToTs() {
@@ -51,12 +57,15 @@ function resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc) {
 // preflight. libs/sidra/ stays the single source of truth.
 function sidraOfflineData(sidraDir) {
   const URL_PREFIX = '/libs/sidra/';
+  // Fetched by src/utils/ibge-data-formatter.ts as ./libs/sidra/tab6579_municipios.json.
+  const REQUIRED_FILE = 'tab6579_municipios.json';
   const jsonFiles = () => readdirSync(sidraDir).filter((f) => f.endsWith('.json'));
   return {
     name: 'guia-sidra-offline-data',
     buildStart() {
-      if (!existsSync(sidraDir) || jsonFiles().length === 0) {
-        this.error(`SIDRA offline data missing: no .json files in ${sidraDir}`);
+      // The app fetches this exact file; another .json must not satisfy the check.
+      if (!existsSync(resolve(sidraDir, REQUIRED_FILE))) {
+        this.error(`SIDRA offline data missing: ${resolve(sidraDir, REQUIRED_FILE)} not found`);
       }
     },
     generateBundle() {
@@ -91,9 +100,9 @@ export default defineConfig(({ mode }) => {
     envVars.VITE_AWS_LBS_BASE_URL ||
     'https://b2inkriw8k.execute-api.us-east-1.amazonaws.com';
 
-  const paratySrc = resolve(dirname(new URL(import.meta.url).pathname), '../paraty_geoservices/src/index.ts');
+  const paratySrc = resolve(projectRoot, '../paraty_geoservices/src/index.ts');
   const paratyChangeDetectionSrc = resolve(
-    dirname(new URL(import.meta.url).pathname),
+    projectRoot,
     '../paraty_geoservices/src/application/services/ChangeDetectionCoordinator.ts'
   );
 
@@ -101,7 +110,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       resolveJsToTs(),
-      sidraOfflineData(resolve(dirname(new URL(import.meta.url).pathname), 'libs/sidra')),
+      sidraOfflineData(resolve(projectRoot, 'libs/sidra')),
       ...(existsSync(paratySrc) && existsSync(paratyChangeDetectionSrc)
         ? [resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc)]
         : []),
@@ -109,7 +118,7 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: (() => {
-        const here = dirname(new URL(import.meta.url).pathname);
+        const here = projectRoot;
         // bessa_patterns.ts, ibira.js and paraty_geocore.js are now published npm
         // packages resolved from node_modules — no alias needed.
 

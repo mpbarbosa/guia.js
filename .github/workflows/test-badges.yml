@@ -22,7 +22,16 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
-      
+
+      # npm test maps paraty_geocore.js, paraty_geoservices and bessa_patterns.ts
+      # to sibling checkouts (package.json jest.moduleNameMapper). Absent on a
+      # runner, so clone them, as the other test jobs do. All three are public.
+      - name: Checkout sibling repositories
+        run: |
+          for repo in paraty_geocore.js paraty_geoservices bessa_patterns.ts; do
+            git clone --depth 1 "https://github.com/mpbarbosa/$repo.git" "../$repo"
+          done
+
       - name: Run tests with JSON output
         run: |
           npm test -- --json --outputFile=test-results.json || true
@@ -87,6 +96,10 @@ jobs:
           echo "✅ Updated documentation with test counts"
       
       - name: Commit changes
+        # The suite already ran above; HUSKY=0 skips the pre-commit/pre-push
+        # hooks, which would run it twice more for a three-file docs commit.
+        env:
+          HUSKY: '0'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -96,6 +109,9 @@ jobs:
           else
             git add README.md docs/INDEX.md .github/copilot-instructions.md
             git commit -m "chore: update test count badges [skip ci]"
+            # bump-sw-cache.yml also pushes to main on every push; rebase so
+            # whichever finishes second is not rejected as non-fast-forward.
+            git pull --rebase origin main
             git push
             echo "✅ Committed test count updates"
           fi

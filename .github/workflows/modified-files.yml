@@ -123,7 +123,15 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
-      
+
+      # npm test maps paraty_geocore.js, paraty_geoservices and bessa_patterns.ts
+      # to sibling checkouts. Absent on a runner, so clone them. All three are public.
+      - name: Checkout sibling repositories
+        run: |
+          for repo in paraty_geocore.js paraty_geoservices bessa_patterns.ts; do
+            git clone --depth 1 "https://github.com/mpbarbosa/$repo.git" "../$repo"
+          done
+
       - name: Generate test statistics
         id: test_stats
         run: |
@@ -176,7 +184,14 @@ jobs:
           chmod +x /tmp/update_testing_md.sh
           /tmp/update_testing_md.sh
           
+      # Only on a push to a branch. On a pull_request the checkout is the
+      # detached merge ref, so `git push` fails ("not currently on a branch"),
+      # and a bot commit on a PR branch would fight the author's own pushes.
       - name: Commit documentation updates
+        if: github.event_name == 'push'
+        # The suite already ran above; HUSKY=0 skips hooks that would re-run it.
+        env:
+          HUSKY: '0'
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
@@ -186,6 +201,9 @@ jobs:
           else
             git add TESTING.md
             git commit -m "docs: auto-update TESTING.md [skip ci]"
+            # Other workflows also push to main on every push; rebase so this
+            # push is not rejected as non-fast-forward.
+            git pull --rebase origin "${GITHUB_REF_NAME}"
             git push
           fi
 

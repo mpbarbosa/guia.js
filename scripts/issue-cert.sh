@@ -15,7 +15,12 @@
 #                HTTP-01 challenge cannot reach the server.
 #   2. SSH     — a no-op remote command must succeed within the timeout. A
 #                timeout almost always means the Lightsail firewall of host-c does not
-#                allow port 22 from this machine's public IP.
+#                allow port 22 from this machine's public IP. The probe runs in
+#                batch mode, so it also fails until host-c's host key is
+#                trusted here and its authorized_keys holds the key used. Neither
+#                was set up when the defaults moved to host-c (2026-11-30):
+#                compare the fingerprint with the Lightsail console before
+#                accepting it once interactively.
 #   3. certbot — `nginx -t`, then `certbot certonly --nginx`, then the
 #                certificate details and a renewal dry run.
 #
@@ -173,5 +178,5 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "✓ Dry run passed for $CERT_DOMAIN. Re-run without --dry-run to issue the certificate."
 else
     echo "✓ Certificate ready: /etc/letsencrypt/live/$CERT_DOMAIN/ on $PROD_HOST"
-    echo "  Next: the nginx vhost for $CERT_DOMAIN. Remove any temporary SSH rule from the security group."
+    echo "  Next: the nginx vhost for $CERT_DOMAIN. Remove any temporary SSH rule from the host-c Lightsail firewall."
 fi

@@ -129,14 +129,24 @@ cd ~/Documents/GitHub/mpbarbosa_site && \
 
 **B3. Publish now** (authorization required). Run the cron's own step 2 as
 `ubuntu`. Root-owned backup dirs are handed to `ubuntu` first, so the rotation
-can delete them:
+can delete them. Pass the staging SHA stage A pushed:
 
 ```bash
 cd ~/Documents/GitHub/mpbarbosa_site && \
   PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb \
   ./shell_scripts/run_on_prod_via_ssm.sh \
-  ~/Documents/GitHub/guia_js/.claude/skills/go-live-prod/step2_as_ubuntu.sh
+  ~/Documents/GitHub/guia_js/.claude/skills/go-live-prod/step2_as_ubuntu.sh <staging-sha>
 ```
+
+The path is on the dev box: the SSM runner reads the file and ships its contents
+to the host, so the helper does not need to exist there. The helper aborts
+without deploying in four cases:
+- the staging checkout has local changes;
+- after the pull, the checkout is not at `<staging-sha>`, meaning someone else
+  pushed since stage A;
+- `git_sync` or step 2 is already running (the cron takes no lock, so do not
+  overlap it);
+- a backup dir cannot be handed to `ubuntu`.
 
 Expect `✓ Step 2 completed successfully!` and `web root now references:
 assets/main-<hash>.js` with stage A's hash. **Do not use

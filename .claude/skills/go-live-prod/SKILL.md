@@ -141,6 +141,7 @@ cd ~/Documents/GitHub/mpbarbosa_site && \
 The path is on the dev box: the SSM runner reads the file and ships its contents
 to the host, so the helper does not need to exist there. The helper aborts
 without deploying in four cases:
+
 - the staging checkout has local changes;
 - after the pull, the checkout is not at `<staging-sha>`, meaning someone else
   pushed since stage A;

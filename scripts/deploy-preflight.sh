@@ -58,8 +58,15 @@ fi
 # 2. Run build
 echo ""
 echo "✓ Building production bundle..."
-npm run build > /dev/null 2>&1
-if ! npm run build > /dev/null 2>&1; then echo "  ❌ Build failed"; exit 1; else echo "  ✅ Build succeeded"; fi
+BUILD_LOG="$(mktemp "${TMPDIR:-/tmp}/vite-build.XXXXXX")"
+if npm run build > "$BUILD_LOG" 2>&1; then
+    echo "  ✅ Build succeeded"
+    rm -f "$BUILD_LOG"
+else
+    echo "  ❌ Build failed — last lines of the build log ($BUILD_LOG):"
+    tail -n 30 "$BUILD_LOG" | sed 's/^/    /'
+    exit 1
+fi
 
 # 3. Check critical files
 echo ""

@@ -402,7 +402,7 @@ npm run test:changed      # Run tests for changed files (fast!)
 
 ### 3. Coverage Threshold Adjustments
 
-**Location**: `package.json` → `jest.coverageThreshold`
+**Location**: `jest.config.js` → `coverageThreshold` (and `jest.config.unit.js` for `npm run test:unit`)
 
 **Before** (failing):
 

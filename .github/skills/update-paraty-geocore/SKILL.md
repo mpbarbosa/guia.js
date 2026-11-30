@@ -19,7 +19,8 @@ description: >
    resolve `https://` imports at runtime, the workflow clones the
    `paraty_geocore.js` repository at the target tag into a sibling directory
    (`../paraty_geocore.js/`). The `moduleNameMapper` in both
-   `jest.config.unit.js` and `package.json` maps the CDN URL regex to that
+   `jest.config.js` and `jest.config.unit.js` (both built by `jest.siblings.js`)
+   maps the bare specifier to that
    local clone's `src/index` file so tests can resolve the import.
 
 Both the CDN URL version string **and** the `moduleNameMapper` regex key must
@@ -124,6 +125,6 @@ section of `package.json`. Both must be updated together.
 - `.github/workflows/update-paraty-geocore.yml` — the full workflow definition
 - `src/guia.ts` — primary CDN import entry point
 - `src/types/paraty-geocore.d.ts` — TypeScript ambient module declaration
-- `jest.config.unit.js` — Jest module mapper for local test fallback
-- `package.json` — inline Jest module mapper (mirrors `jest.config.unit.js`)
+- `jest.siblings.js` — finds the sibling checkouts and builds the Jest module mapper
+- `jest.config.js` / `jest.config.unit.js` — Jest configs that use it
 - `.github/SKILLS.md` — skills and workflows index for this project

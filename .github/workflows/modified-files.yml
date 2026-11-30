@@ -172,10 +172,10 @@ jobs:
             echo "" >> "$TESTING_FILE"
             echo "---" >> "$TESTING_FILE"
             echo "" >> "$TESTING_FILE"
-            echo "_Last updated automatically: $CURRENT_DATE_" >> "$TESTING_FILE"
+            echo "_Last updated automatically: ${CURRENT_DATE}_" >> "$TESTING_FILE"
           else
             # Update existing date
-            sed -i "s/_Last updated automatically:.*/_Last updated automatically: $CURRENT_DATE_/" "$TESTING_FILE"
+            sed -i "s/_Last updated automatically:.*/_Last updated automatically: ${CURRENT_DATE}_/" "$TESTING_FILE"
           fi
           
           echo "✅ TESTING.md updated with current date"

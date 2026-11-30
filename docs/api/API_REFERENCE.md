@@ -657,7 +657,6 @@ Fetches and displays population statistics.
 **Features:**
 
 - IBGE SIDRA API integration
-- Offline fallback (`libs/sidra/tab6579_municipios.json`)
 - Brazilian Portuguese localization
 - Observer pattern for automatic updates
 

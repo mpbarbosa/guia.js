@@ -264,56 +264,57 @@ describe('IBGEDataFormatter', () => {
         .resolves.toBeUndefined();
     });
 
-    test('handles fetch error gracefully (catch branch)', async () => {
-      // Simulate fetch throwing (no network in Node)
-      const el = { innerHTML: '' };
-      // fetch is not available in node, so this will throw → catch branch covered
-      await expect(ibgeFormatter.interceptAndFormat(el, 'PopEst', {
-        municipio: 'TestCity', siglaUf: 'SP'
-      })).resolves.toBeUndefined();
-      // element should contain an error or loading state
-      expect(el.innerHTML).not.toBe('');
-    });
-
-    test('shows unavailable when fetch returns ok:false and no displaySidraDadosParams', async () => {
-      const origFetch = global.fetch;
-      global.fetch = jest.fn(() =>
-        Promise.resolve({ ok: false, json: jest.fn() })
-      );
-      if (typeof global.window !== 'undefined') {
-        delete global.window.displaySidraDadosParams;
+    test('shows the error message when the SIDRA library throws (catch branch)', async () => {
+      const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      window.displaySidraDadosParams = () => { throw new Error('boom'); };
+      try {
+        const el = { innerHTML: '' };
+        await ibgeFormatter.interceptAndFormat(el, 'PopEst', { municipio: 'TestCity', siglaUf: 'SP' });
+        expect(el.innerHTML).toContain('Erro ao carregar dados do IBGE');
+      } finally {
+        delete window.displaySidraDadosParams;
+        errSpy.mockRestore();
       }
-
-      const el = { innerHTML: '' };
-      await ibgeFormatter.interceptAndFormat(el, 'PopEst', {
-        municipio: 'TestCity', siglaUf: 'SP'
-      });
-
-      // Should show the "not available" message
-      expect(el.innerHTML).toContain('IBGE');
-
-      global.fetch = origFetch;
     });
 
-    test('uses local data when fetch succeeds with matching municipality', async () => {
-      const localData = [
-        { municipio: 'São Paulo', uf: 'SP', populacao: '12325232', ano: '2023' }
-      ];
-      global.fetch = jest.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: jest.fn(() => Promise.resolve(localData))
-        })
-      );
+    test('shows unavailable when the SIDRA library is not loaded, without fetching any local file', async () => {
+      // The local tab6579_municipios.json population fallback was removed: that
+      // file maps municipality names to IBGE codes and holds no population.
+      const origFetch = global.fetch;
+      global.fetch = jest.fn();
+      delete window.displaySidraDadosParams;
+      try {
+        const el = { innerHTML: '' };
+        await ibgeFormatter.interceptAndFormat(el, 'PopEst', { municipio: 'São Paulo', siglaUf: 'SP' });
+        expect(el.innerHTML).toContain('Dados do IBGE não disponíveis');
+        expect(global.fetch).not.toHaveBeenCalled();
+      } finally {
+        global.fetch = origFetch;
+      }
+    });
 
-      const el = { innerHTML: '' };
-      await ibgeFormatter.interceptAndFormat(el, 'PopEst', {
-        municipio: 'São Paulo', siglaUf: 'SP'
-      });
+    test('formats the SIDRA library output when it can be parsed', async () => {
+      window.displaySidraDadosParams = (el) => { el.textContent = 'População: 12325232'; };
+      try {
+        const el = { innerHTML: '' };
+        await ibgeFormatter.interceptAndFormat(el, 'PopEst', { municipio: 'São Paulo', siglaUf: 'SP' });
+        expect(el.innerHTML).toContain('ibge-data-formatted');
+        expect(el.innerHTML).toContain('12');
+        expect(el.innerHTML).toContain('São Paulo');
+      } finally {
+        delete window.displaySidraDadosParams;
+      }
+    });
 
-      expect(el.innerHTML).toContain('12');
-
-      delete global.fetch;
+    test('shows the raw SIDRA output when it cannot be parsed', async () => {
+      window.displaySidraDadosParams = (el) => { el.innerHTML = '<span>sem dados</span>'; };
+      try {
+        const el = { innerHTML: '' };
+        await ibgeFormatter.interceptAndFormat(el, 'PopEst', { municipio: 'X', siglaUf: 'SP' });
+        expect(el.innerHTML).toBe('<span>sem dados</span>');
+      } finally {
+        delete window.displaySidraDadosParams;
+      }
     });
   });
 });

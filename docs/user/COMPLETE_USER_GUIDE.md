@@ -237,7 +237,6 @@ See IBGE population data for your current city:
 **Data Source**:
 
 - IBGE SIDRA API (official Brazilian statistics)
-- Offline fallback data included
 - Updates automatically when city changes
 
 **Number Formatting**:

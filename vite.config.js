@@ -2,7 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { resolve, dirname } from 'path';
-import { existsSync, readFileSync, readdirSync } from 'fs';
+import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 
 // Filesystem path of this repository. fileURLToPath (not new URL().pathname),
@@ -49,48 +49,6 @@ function resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc) {
   };
 }
 
-// Plugin: ship the SIDRA offline data (libs/sidra/*.json, tracked in git) at
-// /libs/sidra/ — emitted into dist/ on build and served by the dev server.
-// The app fetches ./libs/sidra/tab6579_municipios.json. publicDir (public/) is
-// gitignored apart from a few files, so relying on a hand-made
-// public/libs/sidra/ left fresh checkouts without it and failed the deploy
-// preflight. libs/sidra/ stays the single source of truth.
-function sidraOfflineData(sidraDir) {
-  const URL_PREFIX = '/libs/sidra/';
-  // Fetched by src/utils/ibge-data-formatter.ts as ./libs/sidra/tab6579_municipios.json.
-  const REQUIRED_FILE = 'tab6579_municipios.json';
-  const jsonFiles = () => readdirSync(sidraDir).filter((f) => f.endsWith('.json'));
-  return {
-    name: 'guia-sidra-offline-data',
-    buildStart() {
-      // The app fetches this exact file; another .json must not satisfy the check.
-      if (!existsSync(resolve(sidraDir, REQUIRED_FILE))) {
-        this.error(`SIDRA offline data missing: ${resolve(sidraDir, REQUIRED_FILE)} not found`);
-      }
-    },
-    generateBundle() {
-      for (const file of jsonFiles()) {
-        this.emitFile({
-          type: 'asset',
-          fileName: `libs/sidra/${file}`,
-          source: readFileSync(resolve(sidraDir, file)),
-        });
-      }
-    },
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const path = (req.url || '').split('?')[0];
-        if (!path.startsWith(URL_PREFIX)) return next();
-        const file = decodeURIComponent(path.slice(URL_PREFIX.length));
-        if (!jsonFiles().includes(file)) return next();
-        res.setHeader('Content-Type', 'application/json');
-        res.end(readFileSync(resolve(sidraDir, file)));
-      });
-    },
-  };
-}
-
-
 export default defineConfig(({ mode }) => {
   const envVars = loadEnv(mode, process.cwd(), '');
 
@@ -110,7 +68,6 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       resolveJsToTs(),
-      sidraOfflineData(resolve(projectRoot, 'libs/sidra')),
       ...(existsSync(paratySrc) && existsSync(paratyChangeDetectionSrc)
         ? [resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc)]
         : []),
@@ -137,7 +94,7 @@ export default defineConfig(({ mode }) => {
     root: 'src',
     base: './',
     envDir: '..', // .env files live in project root, not in src/
-    publicDir: '../public', // service-worker.js, icons, offline.html (SIDRA data comes from sidraOfflineData())
+    publicDir: '../public', // service-worker.js, icons, offline.html
     
     build: {
       outDir: '../dist',

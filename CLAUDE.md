@@ -124,5 +124,5 @@ src/
 
 - Nominatim (OSM): reverse geocoding
 - IBGE: Brazilian state/municipality data
-- SIDRA: demographic statistics (offline fallback in `libs/sidra/tab6579_municipios.json`)
+- SIDRA: demographic statistics (live API only; no local population dataset)
 - Google Maps: link generation for map/street view

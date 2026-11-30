@@ -9,7 +9,6 @@
 The SIDRA (Sistema IBGE de Recuperação Automática) integration provides population statistics and demographic information for Brazilian municipalities. This integration includes:
 
 - Real-time IBGE API queries
-- Offline fallback data (190KB JSON) for municipality context when live SIDRA population is unavailable
 - Observer pattern for automatic updates
 - Brazilian Portuguese localization
 
@@ -20,7 +19,6 @@ The SIDRA (Sistema IBGE de Recuperação Automática) integration provides popul
 - **HTMLSidraDisplayer** (`src/html/HTMLSidraDisplayer.js`) - Display component
 - **DisplayerFactory** - Factory method for SIDRA displayer creation
 - **ServiceCoordinator** - Lifecycle management and observer subscriptions
-- **Offline Data** (`libs/sidra/tab6579_municipios.json`) - 190KB fallback dataset
 
 ### Data Flow
 
@@ -28,7 +26,7 @@ The SIDRA (Sistema IBGE de Recuperação Automática) integration provides popul
 2. ReverseGeocoder fetches address with municipality info
 3. ReverseGeocoder notifies observers with ADDRESS_FETCHED_EVENT
 4. HTMLSidraDisplayer receives update
-5. SIDRA API query (or offline fallback for municipality metadata)
+5. SIDRA API query (there is no local population dataset)
 6. Population data displayed only when it comes from a fresh SIDRA response
 
 ## Usage Example
@@ -57,7 +55,6 @@ displayer.update(addressData, standardizedAddress, ADDRESS_FETCHED_EVENT, false,
 ## API Endpoint
 
 - **SIDRA API**: `https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-6/variaveis/9324`
-- **Fallback**: `libs/sidra/tab6579_municipios.json` (190KB)
 
 ## Constants
 

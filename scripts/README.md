@@ -310,7 +310,7 @@ jobs:
 **Purpose**: Production deployment pre-flight checklist — verifies the build is ready before deploying
 **Usage**: `./scripts/deploy-preflight.sh`
 **Arguments**: *(none — no flags supported)*
-**Related modules**: `dist/`, `libs/sidra/tab6579_municipios.json`, `vite.config.js`
+**Related modules**: `dist/`, `vite.config.js`
 **Cross-reference**: `docs/DEPLOYMENT.md`
 
 **What it does**:
@@ -318,10 +318,9 @@ jobs:
 1. Checks Node.js version (warns if < v20.19.0)
 2. Runs `npm run build` and fails if the build errors
 3. Verifies that `dist/index.html` exists
-4. Verifies that `dist/libs/sidra/tab6579_municipios.json` exists (SIDRA offline data)
-5. Verifies that `dist/assets/` contains JS and CSS files
-6. Fails if port 9001 is already taken; otherwise starts `vite preview --port 9001 --strictPort` in its own process group and tests that `/` and `/libs/sidra/tab6579_municipios.json` return HTTP 200
-7. Stops the preview server's whole process group and prints a deployment-ready summary. A trap does the same on every other exit (failed check, Ctrl-C, `SIGTERM`), so no `vite preview` is left running
+4. Verifies that `dist/assets/` contains JS and CSS files
+5. Fails if port 9001 is already taken; otherwise starts `vite preview --port 9001 --strictPort` in its own process group and tests that `/` returns HTTP 200
+6. Stops the preview server's whole process group and prints a deployment-ready summary. A trap does the same on every other exit (failed check, Ctrl-C, `SIGTERM`), so no `vite preview` is left running
 
 **Exit codes**:
 
@@ -615,7 +614,7 @@ update-test-counts.sh   # sync counts into docs
 update-doc-dates.sh     # timestamp modified docs
     │
     ▼
-deploy-preflight.sh     # verify build, dist/, SIDRA data, smoke-test (:9001)
+deploy-preflight.sh     # verify build, dist/, smoke-test (:9001)
     │
     └─ exit 0 only ──►  build_and_deploy.sh   # push to staging via mpbarbosa_site
 ```
@@ -705,14 +704,6 @@ git commit -m "docs: sync test counts"
 # If exit 0 → proceed. If exit 1 → read the ❌ output and fix before deploying
 ```
 
-### "Is my production build serving the SIDRA data correctly?"
-
-```bash
-# deploy-preflight.sh tests this automatically:
-./scripts/deploy-preflight.sh
-# Look for: "✅ SIDRA JSON file accessible"
-```
-
 ### "I pulled changes and now some files have console.log calls again"
 
 ```bash
@@ -739,11 +730,6 @@ sed -i "s/\*\*Last Updated\*\*: [0-9-]*/\*\*Last Updated\*\*: $TODAY/" docs/YOUR
 
 **Cause**: `npm test` exited with a non-zero code (a test suite failed hard) and did not write `test-results.json`.
 **Fix**: Run `npm test` directly to see which suite failed, fix the failure, then re-run the script.
-
-### `deploy-preflight.sh` fails with "SIDRA JSON file not accessible (404)"
-
-**Cause**: `dist/libs/sidra/` was not produced. The `sidraOfflineData()` plugin in `vite.config.js` copies the tracked `libs/sidra/*.json` there on every build.
-**Fix**: Check that `libs/sidra/` holds the `.json` files and that `vite.config.js` still registers `sidraOfflineData()`, then re-run `npm run build` before the preflight check.
 
 ### `deploy-preflight.sh` fails with "Port 9001 is already in use"
 

@@ -355,7 +355,6 @@ https://servicodados.ibge.gov.br/api/v3/agregados/
 
 - Population statistics
 - Demographic data
-- Offline fallback available
 
 ---
 

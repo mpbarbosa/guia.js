@@ -223,53 +223,39 @@ class IBGEDataFormatter {
     `;
 
     try {
-      // Try to fetch population from local data first (libs/sidra/tab6579_municipios.json)
-      const localData = await this._fetchLocalPopulationData(params.municipio, params.siglaUf);
+      // Format the output of the SIDRA library when it is loaded
+      if (typeof window.displaySidraDadosParams === 'function') {
+        // Create temporary element to capture output
+        const tempDiv = document.createElement('div');
+        window.displaySidraDadosParams(tempDiv, dataType, params);
 
-      if (localData) {
-        // Use local data
-        const data = {
-          population: localData.populacao,
-          municipio: params.municipio,
-          uf: params.siglaUf,
-          year: localData.ano || '2024'
-        };
-        element.innerHTML = this.generateFormattedHTML(data);
-      } else {
-        // Fall back to original SIDRA library if available
-        if (typeof window.displaySidraDadosParams === 'function') {
-          // Create temporary element to capture output
-          const tempDiv = document.createElement('div');
-          window.displaySidraDadosParams(tempDiv, dataType, params);
+        // Wait a bit for async SIDRA loading
+        await new Promise(resolve => setTimeout(resolve, 500));
 
-          // Wait a bit for async SIDRA loading
-          await new Promise(resolve => setTimeout(resolve, 500));
+        // Try to parse the technical output
+        const parsedData = this.parseTechnicalOutput(tempDiv.textContent || tempDiv.innerHTML);
 
-          // Try to parse the technical output
-          const parsedData = this.parseTechnicalOutput(tempDiv.textContent || tempDiv.innerHTML);
-
-          if (parsedData) {
-            const data = {
-              ...parsedData,
-              municipio: params.municipio,
-              uf: params.siglaUf
-            };
-            element.innerHTML = this.generateFormattedHTML(data);
-          } else {
-            // Show original output if parsing fails
-            element.innerHTML = tempDiv.innerHTML;
-          }
+        if (parsedData) {
+          const data = {
+            ...parsedData,
+            municipio: params.municipio,
+            uf: params.siglaUf
+          };
+          element.innerHTML = this.generateFormattedHTML(data);
         } else {
-          // No data source available
-          element.innerHTML = `
-            <div class="ibge-data-formatted">
-              <p class="ibge-unavailable">
-                <span class="icon" aria-hidden="true">⚠️</span>
-                <span>Dados do IBGE não disponíveis</span>
-              </p>
-            </div>
-          `;
+          // Show original output if parsing fails
+          element.innerHTML = tempDiv.innerHTML;
         }
+      } else {
+        // No data source available
+        element.innerHTML = `
+          <div class="ibge-data-formatted">
+            <p class="ibge-unavailable">
+              <span class="icon" aria-hidden="true">⚠️</span>
+              <span>Dados do IBGE não disponíveis</span>
+            </p>
+          </div>
+        `;
       }
     } catch (error) {
       console.error('Error formatting IBGE data:', error);
@@ -281,47 +267,6 @@ class IBGEDataFormatter {
           </p>
         </div>
       `;
-    }
-  }
-
-  /**
-   * Fetch population data from local JSON file
-   * @param {string} municipio - Municipality name
-   * @param {string} uf - State abbreviation
-   * @returns {Promise<Object|null>} Population data or null
-   * @private
-   */
-  async _fetchLocalPopulationData(municipio: string, uf: string): Promise<{ populacao: number; ano: string } | null> {
-    try {
-      // Try to fetch from local cached data
-      // Note: The dist/libs/ folder must be deployed to production
-      const response = await fetch('./libs/sidra/tab6579_municipios.json');
-      if (!response.ok) return null;
-
-      const data = await response.json();
-
-      // JSON must be an array of {municipio, uf, populacao, ano} objects
-      if (!Array.isArray(data)) return null;
-
-      // Search for municipality (case-insensitive, normalized)
-      const municipioNormalized = municipio.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-      for (const entry of data) {
-        const entryMunicipio = (entry.municipio || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        const entryUF = (entry.uf || '').toUpperCase();
-
-        if (entryMunicipio === municipioNormalized && entryUF === uf.toUpperCase()) {
-          return {
-            populacao: parseInt(entry.populacao, 10),
-            ano: entry.ano || '2024'
-          };
-        }
-      }
-
-      return null;
-    } catch (error) {
-      console.warn('Could not fetch local population data:', error);
-      return null;
     }
   }
 }

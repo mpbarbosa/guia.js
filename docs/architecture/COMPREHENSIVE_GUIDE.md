@@ -251,7 +251,6 @@ class HTMLAddressDisplayer {
 
 - Population estimates with Brazilian Portuguese formatting (e.g., "123.456 habitantes")
 - Observer pattern integration (listens to ADDRESS_FETCHED_EVENT)
-- Offline fallback: `libs/sidra/tab6579_municipios.json` (190KB local data)
 - Automatic updates on address changes
 - Error handling with user-friendly messages
 

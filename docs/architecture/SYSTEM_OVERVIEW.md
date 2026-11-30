@@ -855,8 +855,6 @@ GET /reverse?format=json&lat=-23.5505&lon=-46.6333&addressdetails=1
 
 **Integration**: `HTMLSidraDisplayer` class
 
-**Offline Fallback**: `libs/sidra/tab6579_municipios.json` (190KB)
-
 **Response Example**:
 
 ```json
@@ -969,7 +967,6 @@ GET /reverse?format=json&lat=-23.5505&lon=-46.6333&addressdetails=1
 
 - **AddressCache**: LRU cache with 100 entry limit
 - **Voice Cache**: Browser SpeechSynthesis caching
-- **SIDRA Data**: Offline fallback (190KB JSON)
 
 #### 2. Memory Management
 
@@ -981,7 +978,6 @@ GET /reverse?format=json&lat=-23.5505&lon=-46.6333&addressdetails=1
 
 - **Rate limiting**: 1 req/s for Nominatim
 - **Retry logic**: Exponential backoff for voice loading
-- **Offline fallback**: Local SIDRA data
 
 #### 4. Browser Optimization
 

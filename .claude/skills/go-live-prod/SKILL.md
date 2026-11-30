@@ -170,11 +170,9 @@ also still the old host.
 ```bash
 curl -fsS --max-time 15 https://guia.mpbarbosa.com/index.html \
   | grep -oE '<meta name="version" content="[^"]*"|assets/main-[A-Za-z0-9_-]+\.js'
-# Critical asset + required offline data must both be 200 (DEPLOYMENT.md gotchas):
+# The critical asset must be 200 (DEPLOYMENT.md gotchas):
 curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
   https://guia.mpbarbosa.com/assets/main-<HASH>.js
-curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
-  https://guia.mpbarbosa.com/libs/sidra/tab6579_municipios.json
 # Old path: a path-preserving 301 to the subdomain:
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" \
   https://mpbarbosa.com/guia_js/index.html   # 301 https://guia.mpbarbosa.com/index.html
@@ -184,7 +182,7 @@ dig +short guia.mpbarbosa.com                # 54.232.65.219
 
 The live `<meta name="version">` must equal the release version **and** the served
 `main-<hash>.js` must equal the hash stage A just built (proves new code, not a
-cache). `libs/sidra/tab6579_municipios.json` must be `200 application/json`.
+cache).
 
 ## What to report when done
 
@@ -192,7 +190,7 @@ cache). `libs/sidra/tab6579_municipios.json` must be `200 application/json`.
 ✓ Stage A   Published dist/ → mpbarbosa.com/guia_js, pushed staging (<old>..<new>)
 ✓ Stage B   host-c step 2 (cron at HH:MM, or step2_as_ubuntu.sh over SSM) → /var/www/mpbarbosa.com
 ✓ Verified  https://guia.mpbarbosa.com/ → 200, meta version X.Y.Z, serving main-<hash>.js
-✓ Sanity    new JS bundle 200; libs/sidra/tab6579_municipios.json 200 application/json
+✓ Sanity    new JS bundle 200
 ```
 
 ## Safety rules

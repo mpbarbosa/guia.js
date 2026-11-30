@@ -171,8 +171,8 @@ npm run deploy
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `PROD_HOST` | `ubuntu@18.229.20.196` | SSH target |
-| `EXPECTED_IP` | `18.229.20.196` | IP the domain must resolve to |
+| `PROD_HOST` | `ubuntu@54.232.65.219` | SSH target |
+| `EXPECTED_IP` | `54.232.65.219` | IP the domain must resolve to |
 | `CERT_DOMAIN` | `guia.mpbarbosa.com` | Domain to certify |
 | `AUTH_NS` | `dina.ns.cloudflare.com` | Authoritative name server queried for the A record |
 | `SSH_KEY_PPK` | `~/Downloads/web_server.ppk` | PuTTY key, used with `plink` when both exist |
@@ -182,7 +182,7 @@ npm run deploy
 **What it does** (each check stops the script before the next):
 
 1. **DNS**: asks the authoritative name server for the domain's A record and requires it to equal `EXPECTED_IP`. NXDOMAIN, a Cloudflare-proxied IP, or any AAAA record fails here.
-2. **SSH**: runs a no-op remote command. A timeout usually means the EC2 security group does not allow port 22 from this machine; the error prints the current public IP.
+2. **SSH**: runs a no-op remote command. A timeout usually means the host-c Lightsail firewall does not allow port 22 from this machine; the error prints the current public IP.
 3. **certbot** (on the prod host): `nginx -t`, then `certbot certonly --nginx --non-interactive --cert-name <domain> -d <domain>` (plus `--keep-until-expiring` on a real run, `--dry-run` otherwise), then the certificate details, a `certbot renew --dry-run`, and the renewal timer.
 
 Re-running is safe: `--keep-until-expiring` leaves a valid certificate alone. `--non-interactive` relies on the ACME account already registered on the host for the existing `www.mpbarbosa.com` certificate.

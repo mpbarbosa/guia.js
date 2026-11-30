@@ -14,7 +14,7 @@
 #                name server, must equal the prod host IP. Without it the
 #                HTTP-01 challenge cannot reach the server.
 #   2. SSH     — a no-op remote command must succeed within the timeout. A
-#                timeout almost always means the EC2 security group does not
+#                timeout almost always means the Lightsail firewall of host-c does not
 #                allow port 22 from this machine's public IP.
 #   3. certbot — `nginx -t`, then `certbot certonly --nginx`, then the
 #                certificate details and a renewal dry run.
@@ -28,8 +28,8 @@
 #   ./scripts/issue-cert.sh --help
 #
 # Environment overrides:
-#   PROD_HOST     SSH target                     (default: ubuntu@18.229.20.196)
-#   EXPECTED_IP   IP the domain must resolve to  (default: 18.229.20.196)
+#   PROD_HOST     SSH target                     (default: ubuntu@54.232.65.219)
+#   EXPECTED_IP   IP the domain must resolve to  (default: 54.232.65.219)
 #   CERT_DOMAIN   Domain to certify              (default: guia.mpbarbosa.com)
 #   AUTH_NS       Authoritative name server      (default: dina.ns.cloudflare.com)
 #   SSH_KEY_PPK   PuTTY key; used with plink when plink is installed
@@ -46,8 +46,8 @@
 
 set -euo pipefail
 
-PROD_HOST="${PROD_HOST:-ubuntu@18.229.20.196}"
-EXPECTED_IP="${EXPECTED_IP:-18.229.20.196}"
+PROD_HOST="${PROD_HOST:-ubuntu@54.232.65.219}"
+EXPECTED_IP="${EXPECTED_IP:-54.232.65.219}"
 CERT_DOMAIN="${CERT_DOMAIN:-guia.mpbarbosa.com}"
 AUTH_NS="${AUTH_NS:-dina.ns.cloudflare.com}"
 SSH_KEY_PPK="${SSH_KEY_PPK:-$HOME/Downloads/web_server.ppk}"
@@ -121,7 +121,7 @@ TIMEOUT_CMD="$(command -v timeout || command -v gtimeout || true)"
 if ! "$TIMEOUT_CMD" "$SSH_TIMEOUT" "${REMOTE_CMD[@]}" true </dev/null; then
     my_ip="$(curl -s --max-time 10 https://checkip.amazonaws.com 2>/dev/null || true)"
     [ -n "$my_ip" ] || my_ip="<this machine public IP>"
-    die "cannot reach $PROD_HOST over SSH within ${SSH_TIMEOUT}s. Check that the EC2 security group allows port 22 from $my_ip/32."
+    die "cannot reach $PROD_HOST over SSH within ${SSH_TIMEOUT}s. Check that the host-c Lightsail firewall allows port 22 from $my_ip/32."
 fi
 echo "    connected"
 

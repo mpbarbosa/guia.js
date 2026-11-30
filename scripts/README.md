@@ -320,8 +320,8 @@ jobs:
 3. Verifies that `dist/index.html` exists
 4. Verifies that `dist/libs/sidra/tab6579_municipios.json` exists (SIDRA offline data)
 5. Verifies that `dist/assets/` contains JS and CSS files
-6. Starts `npm run preview` on port 9001, tests that `/` and `/libs/sidra/tab6579_municipios.json` return HTTP 200
-7. Stops the preview server and prints a deployment-ready summary
+6. Fails if port 9001 is already taken; otherwise starts `vite preview --port 9001 --strictPort` in its own process group and tests that `/` and `/libs/sidra/tab6579_municipios.json` return HTTP 200
+7. Stops the preview server's whole process group and prints a deployment-ready summary. A trap does the same on every other exit (failed check, Ctrl-C, `SIGTERM`), so no `vite preview` is left running
 
 **Exit codes**:
 
@@ -332,7 +332,7 @@ jobs:
 
 - `npm install` has been run
 - Node.js v20.19.0+ available on `PATH`
-- Port 9001 is free (used for smoke-testing the preview server)
+- Port 9001 is free (used for smoke-testing the preview server; the script exits 1 rather than test a server it did not start)
 - `curl` available (used for endpoint checks)
 
 ---
@@ -745,15 +745,12 @@ sed -i "s/\*\*Last Updated\*\*: [0-9-]*/\*\*Last Updated\*\*: $TODAY/" docs/YOUR
 **Cause**: `vite.config.js` is not copying `libs/sidra/` into `dist/` as a static asset.
 **Fix**: Verify `vite.config.js` has `libs/` in its `publicDir` or `assetsInclude` config, then re-run `npm run build` before the preflight check.
 
-### `deploy-preflight.sh` fails with "Main page not accessible"
+### `deploy-preflight.sh` fails with "Port 9001 is already in use"
 
-**Cause**: Port 9001 is already in use, so the preview server cannot start.
-**Fix**:
+**Cause**: Something else is listening on 9001 — often a `vite preview` left by an earlier run or another session. The preflight refuses to smoke-test a server it did not start.
+**Fix**: The error prints the listener (`ss -ltnp`). Check it is yours and safe to stop, then:
 
 ```bash
-# Find what is using port 9001
-lsof -i :9001
-# Kill it, then re-run
 kill <PID>
 ./scripts/deploy-preflight.sh
 ```

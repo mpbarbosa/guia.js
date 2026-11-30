@@ -91,8 +91,8 @@ GET https://your-domain.com/libs/sidra/tab6579_municipios.json 404 (Not Found)
 
 **Solution**:
 
-1. Verify `public/libs/` folder exists in source
-2. Check `vite.config.js` has `publicDir: '../public'`
+1. Verify `libs/sidra/` (tracked in git) contains the `.json` files
+2. Check `vite.config.js` registers the `sidraOfflineData()` plugin, which emits `libs/sidra/*.json` into `dist/libs/sidra/` (the build fails if the folder is empty)
 3. Rebuild: `npm run build`
 4. Verify: `ls -la dist/libs/sidra/`
 
@@ -154,7 +154,8 @@ location /libs/ {
 
 The build process (via `vite.config.js`) automatically:
 
-- Copies `public/libs/` to `dist/libs/`
+- Copies `public/` (service worker, icons, offline page) to `dist/`
+- Emits the SIDRA offline data from `libs/sidra/` to `dist/libs/sidra/` (`sidraOfflineData()` plugin; also served by the dev server)
 - Minifies JavaScript with Terser
 - Generates source maps
 - Creates code-split bundles

@@ -742,8 +742,8 @@ sed -i "s/\*\*Last Updated\*\*: [0-9-]*/\*\*Last Updated\*\*: $TODAY/" docs/YOUR
 
 ### `deploy-preflight.sh` fails with "SIDRA JSON file not accessible (404)"
 
-**Cause**: `vite.config.js` is not copying `libs/sidra/` into `dist/` as a static asset.
-**Fix**: Verify `vite.config.js` has `libs/` in its `publicDir` or `assetsInclude` config, then re-run `npm run build` before the preflight check.
+**Cause**: `dist/libs/sidra/` was not produced. The `sidraOfflineData()` plugin in `vite.config.js` copies the tracked `libs/sidra/*.json` there on every build.
+**Fix**: Check that `libs/sidra/` holds the `.json` files and that `vite.config.js` still registers `sidraOfflineData()`, then re-run `npm run build` before the preflight check.
 
 ### `deploy-preflight.sh` fails with "Port 9001 is already in use"
 

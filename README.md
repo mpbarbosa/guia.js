@@ -720,7 +720,7 @@ python3 -m http.server 9000
 - `HTMLReferencePlaceDisplayer` - Displays nearby reference places
 - `HTMLSidraDisplayer` - IBGE SIDRA data display with observer pattern (v0.28.10+)
   - **Features**: Population statistics, Brazilian Portuguese localization, automatic updates
-  - **Data Source**: IBGE SIDRA API for fresh population estimates; offline fallback preserves municipality context without surfacing stale population201 totals
+  - **Data Source**: IBGE SIDRA API for fresh population estimates; offline fallback preserves municipality context without surfacing stale population totals
 - `DisplayerFactory` - Factory pattern for display component creation (5 methods, v0.28.16-alpha) ✅
 
 #### Speech Synthesis Layer (Refactored v0.11.1-alpha) 🆕
@@ -1771,7 +1771,7 @@ This project emphasizes functional programming principles:
 ### Testing Warnings
 
 - Worker process warning about timer cleanup (expected, not blocking)
-- Some suites are intentionally0 skipped while related work is still in progress
+- Some suites are intentionally skipped while related work is still in progress
 - Verbose console output in tests (expected behavior for logging tests)
 
 ## 🔧 Troubleshooting

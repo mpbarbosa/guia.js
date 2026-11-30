@@ -73,10 +73,13 @@ jobs:
           TOTAL="${{ steps.test-stats.outputs.total }}"
           SKIPPED="${{ steps.test-stats.outputs.skipped }}"
           
-          # Update test count in README.md
-          sed -i "s/[0-9,]* passing/${PASSING} passing/g" README.md
-          sed -i "s/[0-9,]* total/${TOTAL} total/g" README.md
-          sed -i "s/[0-9,]* skipped/${SKIPPED} skipped/g" README.md
+          # Update test count in README.md. At least one digit and word
+          # boundaries on both sides: `[0-9,]*` matched zero digits, which put
+          # the count before every "total"/"skipped" in prose
+          # ("population201 totals", "intentionally0 skipped").
+          sed -i -E "s/\b[0-9][0-9,]* passing\b/${PASSING} passing/g" README.md
+          sed -i -E "s/\b[0-9][0-9,]* total\b/${TOTAL} total/g" README.md
+          sed -i -E "s/\b[0-9][0-9,]* skipped\b/${SKIPPED} skipped/g" README.md
           
           echo "✅ Updated README.md with test counts"
       
@@ -86,12 +89,12 @@ jobs:
           TOTAL="${{ steps.test-stats.outputs.total }}"
           
           # Update .github/copilot-instructions.md
-          sed -i "s/[0-9,]* passing/${PASSING} passing/g" .github/copilot-instructions.md
-          sed -i "s/[0-9,]* total/${TOTAL} total/g" .github/copilot-instructions.md
+          sed -i -E "s/\b[0-9][0-9,]* passing\b/${PASSING} passing/g" .github/copilot-instructions.md
+          sed -i -E "s/\b[0-9][0-9,]* total\b/${TOTAL} total/g" .github/copilot-instructions.md
           
           # Update docs/INDEX.md
-          sed -i "s/[0-9,]* passing/${PASSING} passing/g" docs/INDEX.md
-          sed -i "s/[0-9,]* total/${TOTAL} total/g" docs/INDEX.md
+          sed -i -E "s/\b[0-9][0-9,]* passing\b/${PASSING} passing/g" docs/INDEX.md
+          sed -i -E "s/\b[0-9][0-9,]* total\b/${TOTAL} total/g" docs/INDEX.md
           
           echo "✅ Updated documentation with test counts"
       

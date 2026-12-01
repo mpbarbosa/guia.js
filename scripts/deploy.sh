@@ -119,8 +119,20 @@ fi
 # ---------------------------------------------------------------------------
 # Prerequisite checks
 # ---------------------------------------------------------------------------
+# True when $1 is the top level of a git working tree: a normal clone or a
+# linked worktree. Requiring the top level (not just "inside a work tree")
+# keeps a plain directory that happens to sit inside some other repository
+# from passing.
+is_git_work_tree() {
+    local top
+    top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || return 1
+    [ "$(cd "$top" && pwd -P)" = "$(cd "$1" && pwd -P)" ]
+}
+
 validate_prerequisites() {
-    if [ ! -d "$GUIA_ROOT/.git" ]; then
+    # rev-parse, not [ -d .git ]: in a git worktree (e.g. .claude/worktrees/<name>)
+    # .git is a file pointing at the main checkout's git dir, not a directory.
+    if ! is_git_work_tree "$GUIA_ROOT"; then
         die "'$GUIA_ROOT' is not a git repository."
     fi
 
@@ -128,7 +140,7 @@ validate_prerequisites() {
         die "mpbarbosa.com repository not found at '$MPBARBOSA_COM_ROOT'. Set MPBARBOSA_COM_ROOT or clone the repo."
     fi
 
-    if [ ! -d "$MPBARBOSA_COM_ROOT/.git" ]; then
+    if ! is_git_work_tree "$MPBARBOSA_COM_ROOT"; then
         die "'$MPBARBOSA_COM_ROOT' is not a git repository."
     fi
 

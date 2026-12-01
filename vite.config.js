@@ -5,6 +5,7 @@ import { resolve, dirname } from 'path';
 import { existsSync } from 'fs';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { siblingDir } from './jest.siblings.js';
 
 // Filesystem path of this repository. fileURLToPath (not new URL().pathname),
 // so a checkout path with spaces or other escaped characters, or a Windows
@@ -86,10 +87,15 @@ export default defineConfig(({ mode }) => {
     envVars.VITE_AWS_LBS_BASE_URL ||
     'https://b2inkriw8k.execute-api.us-east-1.amazonaws.com';
 
-  const paratySrc = resolve(projectRoot, '../paraty_geoservices/src/index.ts');
+  // Sibling checkouts are found by jest.siblings.js ($GUIA_SIBLINGS_DIR, then
+  // ../<name>, then next to the main checkout when this is a git worktree), so
+  // a build from .claude/worktrees/<name>/ bundles the same local source as a
+  // build from the main checkout instead of falling back to CDN imports.
+  const paratyRoot = siblingDir('paraty_geoservices');
+  const paratySrc = resolve(paratyRoot, 'src/index.ts');
   const paratyChangeDetectionSrc = resolve(
-    projectRoot,
-    '../paraty_geoservices/src/application/services/ChangeDetectionCoordinator.ts'
+    paratyRoot,
+    'src/application/services/ChangeDetectionCoordinator.ts'
   );
 
   return {
@@ -107,15 +113,15 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: (() => {
-        const here = projectRoot;
+        const cataRoot = siblingDir('catas_altas_speech');
         // bessa_patterns.ts, ibira.js and paraty_geocore.js are now published npm
         // packages resolved from node_modules — no alias needed.
 
         // catas_altas_speech: prefer the local sibling repo when present (offline /
         // Docker / hermetic builds), otherwise fall back to the jsDelivr CDN URL,
         // which Rollup leaves external and the browser resolves via the importmap.
-        const cataDist = resolve(here, '../catas_altas_speech/dist/esm/index.js');
-        const cataSrc  = resolve(here, '../catas_altas_speech/src/index.ts');
+        const cataDist = resolve(cataRoot, 'dist/esm/index.js');
+        const cataSrc  = resolve(cataRoot, 'src/index.ts');
         const cataCDN  = 'https://cdn.jsdelivr.net/gh/mpbarbosa/catas_altas_speech@0.1.3/dist/esm/index.js';
 
         return {

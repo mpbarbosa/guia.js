@@ -224,6 +224,7 @@ for key, stream in (("StandardOutputContent", sys.stdout), ("StandardErrorConten
     text = inv.get(key, "")
     if text:
         stream.write(text if text.endswith("\n") else text + "\n")
+        stream.flush()  # stdout is block-buffered in a pipe; keep stdout before stderr
 code = inv.get("ResponseCode", -1)
 sys.exit(code if 0 <= code <= 255 else 1)
 ' || rc=$?

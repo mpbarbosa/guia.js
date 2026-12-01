@@ -48,9 +48,11 @@ itself after every staging push, so stage B is usually "wait, then verify".
   with `PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb`. **That runner's
   default instance is still the old host**, so always pass `PROD_INSTANCE_ID`.
   SSM commands run **as root**; anything that writes the web root or the
-  checkouts must drop to `ubuntu` (see stage B). SSH on port 22 is open only from
-  the owner's IP, and the `web_server.ppk` key and host-c's host key have not
-  been set up for this flow.
+  checkouts must drop to `ubuntu` (see stage B). SSH is not set up for this flow:
+  host-c's `authorized_keys` holds only the Lightsail default key, not
+  `web_server.ppk`. Port 22 is open to the owner's IP and, until Host A's
+  decommission on 2026-12-07, to `18.229.20.196` (the migration copy).
+  `scripts/issue-cert.sh` also goes over SSM.
 - **Old host `18.229.20.196` (EC2 `i-0ca13c62d0d9d0d00`, "Host A") is retired.**
   It is out of DNS, its `git_sync` cron is commented out (`#HOST-A-POST-CUTOVER#`),
   and it is due to be stopped on 2026-12-02. Do not deploy there: nothing it

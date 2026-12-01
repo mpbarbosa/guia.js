@@ -24,7 +24,9 @@
 #   1. hands any root-owned backup dir under /var/www/mpbarbosa.com/.backups to
 #      ubuntu. Step 2 keeps the newest 3 backups and `rm -rf`s the rest; one
 #      root-owned dir makes that rm fail and step 2 abort BEFORE the rsync.
-#      Root runs of step 2 leave such dirs behind (seen 2026-11-30 on host-c).
+#      Root runs of step 2 leave such dirs behind. The ones found on host-c
+#      on 2026-11-30 came from Host A, carried over by the migration rsync,
+#      which preserves owners.
 #   2. checks that the staging checkout is clean, fetches as ubuntu, and checks
 #      that <staging-sha> is on the remote branch and not behind the checkout.
 #      Only then does it move the checkout (merge --ff-only <staging-sha>), so a

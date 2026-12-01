@@ -20,13 +20,11 @@
 #   1. Checks Node.js version (warns if < v20.19.0).
 #   2. Runs "npm run build"; exits 1 if build fails.
 #   3. Verifies dist/index.html exists.
-#   4. Verifies dist/libs/sidra/tab6579_municipios.json exists (SIDRA offline data).
-#   5. Verifies dist/assets/ contains JS and CSS files.
-#   6. Fails if port 9001 is already taken; otherwise starts "vite preview
+#   4. Verifies dist/assets/ contains JS and CSS files.
+#   5. Fails if port 9001 is already taken; otherwise starts "vite preview
 #      --port 9001 --strictPort" in its own process group and smoke-tests:
-#        GET /                                    → HTTP 200
-#        GET /libs/sidra/tab6579_municipios.json  → HTTP 200
-#   7. Stops the preview server's whole process group and prints a
+#        GET /  → HTTP 200
+#   6. Stops the preview server's whole process group and prints a
 #      deployment-ready summary. An EXIT/INT/TERM/HUP trap stops it on every
 #      other exit path too (failed check, Ctrl-C, killed parent).
 #
@@ -36,9 +34,9 @@
 #   0  All checks passed; dist/ is ready for production deployment.
 #   1  Any check failed (missing file, build error, or endpoint unreachable).
 #
-# Related modules: dist/, libs/sidra/tab6579_municipios.json, vite.config.js
+# Related modules: dist/, vite.config.js
 # See also:        docs/DEPLOYMENT.md, scripts/README.md
-# Production note: Deploy the ENTIRE dist/ folder including dist/libs/sidra/
+# Production note: Deploy the ENTIRE dist/ folder
 
 set -e
 
@@ -76,13 +74,6 @@ if [ -f "dist/index.html" ]; then
     echo "  ✅ index.html exists"
 else
     echo "  ❌ index.html missing"
-    exit 1
-fi
-
-if [ -f "dist/libs/sidra/tab6579_municipios.json" ]; then
-    echo "  ✅ libs/sidra/tab6579_municipios.json exists ($(du -h dist/libs/sidra/tab6579_municipios.json | cut -f1))"
-else
-    echo "  ❌ libs/sidra/tab6579_municipios.json MISSING - DEPLOYMENT WILL FAIL"
     exit 1
 fi
 
@@ -225,12 +216,6 @@ else
     preview_failed "Main page not accessible"
 fi
 
-if curl -s -I "$PREVIEW_URL/libs/sidra/tab6579_municipios.json" | grep "200 OK" > /dev/null; then
-    echo "    ✅ SIDRA JSON file accessible"
-else
-    preview_failed "SIDRA JSON file not accessible (404)"
-fi
-
 # Stop preview server (the EXIT trap would too; doing it here lets us confirm it)
 STOPPED_PID=$PREVIEW_PID
 stop_preview
@@ -248,6 +233,5 @@ echo ""
 echo "📦 Ready to deploy dist/ folder to production"
 echo ""
 echo "⚠️  IMPORTANT: Deploy the ENTIRE dist/ folder"
-echo "   including dist/libs/sidra/ subdirectory"
 echo ""
 echo "See docs/DEPLOYMENT.md for deployment instructions"

@@ -232,8 +232,7 @@ If rate limited:
 
 1. IBGE SIDRA API down
 2. Municipality not in database
-3. Offline fallback failed
-4. Network request blocked
+3. Network request blocked
 
 **Solutions**:
 
@@ -248,18 +247,7 @@ If rate limited:
    - IBGE data only available for Brazilian municipalities
    - Non-Brazilian locations won't have statistics
 
-3. **Check offline fallback**:
-
-   ```javascript
-   // In browser console:
-   fetch('/libs/sidra/tab6579_municipios.json')
-     .then(r => r.json())
-     .then(console.log);
-
-   // Should show JSON with municipality data
-   ```
-
-4. **Report if persistent**:
+3. **Report if persistent**:
    - This may indicate a bug in HTMLSidraDisplayer.js
    - Check browser console for errors
    - Report with municipality name and coordinates

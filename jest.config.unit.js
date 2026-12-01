@@ -1,8 +1,4 @@
-import { existsSync } from 'fs';
-import { dirname, resolve } from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
+import { missingSiblings, siblingModuleNameMapper } from './jest.siblings.js';
 
 // moduleNameMapper below points three bare specifiers at sibling checkouts:
 // paraty_geocore.js, paraty_geoservices and bessa_patterns.ts. They are not
@@ -17,13 +13,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 //
 // So fail fast and say exactly what is missing.
 const REQUIRED_SIBLINGS = ['paraty_geocore.js', 'paraty_geoservices', 'bessa_patterns.ts'];
-const missing = REQUIRED_SIBLINGS.filter((pkg) => !existsSync(resolve(__dirname, '..', pkg, 'src')));
+// Found next to this checkout, or next to the main checkout when this is a git
+// worktree, or under $GUIA_SIBLINGS_DIR — see jest.siblings.js.
+const missing = missingSiblings(REQUIRED_SIBLINGS);
 
 if (missing.length > 0) {
   throw new Error(
     `jest.config.unit.js: missing sibling checkout(s): ${missing.join(', ')}.\n` +
       `These are mapped to local source and are required by this suite.\n` +
-      `Clone them next to this repository:\n` +
+      `Clone them next to this repository (or set GUIA_SIBLINGS_DIR to the folder holding them):\n` +
       missing.map((p) => `  git clone --depth 1 https://github.com/mpbarbosa/${p}.git ../${p}`).join('\n')
   );
 }
@@ -65,18 +63,9 @@ if (missing.length > 0) {
      '^@vue/server-renderer$': '<rootDir>/node_modules/@vue/server-renderer/index.js',
      '^@vue/compiler-sfc$': '<rootDir>/node_modules/@vue/compiler-sfc/index.js',
      '^@vue/test-utils$': '<rootDir>/node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js',
-     // Map paraty_geocore.js bare specifier to local TS source for Jest
-     // (mirrors bessa_patterns.ts; production/Vite resolve it from node_modules)
-     '^paraty_geocore\\.js$': '<rootDir>/../paraty_geocore.js/src/index',
-     // Map paraty_geoservices CDN URLs to local TS source for Jest
-     '^https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.5/dist/index\\.js$':
-       '<rootDir>/../paraty_geoservices/src/index',
-     '^https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.5/dist/esm/index\\.js$':
-       '<rootDir>/../paraty_geoservices/src/index',
-     '^https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.5/dist/esm/application/services/ChangeDetectionCoordinator\\.js$':
-       '<rootDir>/../paraty_geoservices/src/application/services/ChangeDetectionCoordinator',
-     // Map bessa_patterns.ts bare specifier to local TS source for Jest
-     '^bessa_patterns\\.ts$': '<rootDir>/../bessa_patterns.ts/src/index',
+     // Sibling repos (paraty_geocore.js, paraty_geoservices CDN URLs,
+     // bessa_patterns.ts) mapped to local TS source; shared with jest.config.js.
+     ...siblingModuleNameMapper(),
      // Strip .js extension from relative imports so Jest resolves .ts before .js
      // Uses ((?:\.{1,2}/)+) to handle any depth of ../ (e.g., ../../src/foo.js → ../../src/foo)
      '^((?:\\.{1,2}/)+.*)\\.js$': '$1',

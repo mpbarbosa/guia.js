@@ -13,21 +13,7 @@
 2. **Verify build output** (`dist/` folder):
    - `index.html` - Main application entry point
    - `assets/` - JavaScript bundles and CSS files
-   - `libs/sidra/tab6579_municipios.json` - REQUIRED offline IBGE data (190KB)
    - `service-worker.js` - Service worker (if applicable)
-
-### Critical Files for Production
-
-The following files **MUST** be deployed to production:
-
-#### IBGE SIDRA Data (Required for Offline Functionality)
-
-- **File**: `dist/libs/sidra/tab6579_municipios.json`
-- **Purpose**: Offline fallback for Brazilian municipality population data
-- **Size**: ~190KB
-- **URL Pattern**: `https://your-domain.com/libs/sidra/tab6579_municipios.json`
-
-**Common Issue**: 404 errors in production occur when the `libs/` folder is not deployed or is deployed to the wrong path.
 
 ### Deployment Structure
 
@@ -40,9 +26,6 @@ your-domain.com/
 │   ├── *.js (JavaScript bundles)
 │   ├── *.css (Stylesheets)
 │   └── favicon.ico
-├── libs/
-│   └── sidra/
-│       └── tab6579_municipios.json  ← REQUIRED
 └── service-worker.js (optional)
 ```
 
@@ -54,47 +37,10 @@ After deployment, verify these URLs are accessible:
 # Main application
 curl -I https://your-domain.com/
 
-# SIDRA data file (CRITICAL)
-curl -I https://your-domain.com/libs/sidra/tab6579_municipios.json
-
 # Should return: HTTP 200 OK
-# Should return Content-Type: application/json
 ```
 
 ### Common Deployment Issues
-
-#### 404 Error for libs/sidra/tab6579_municipios.json
-
-**Symptoms**:
-
-```
-GET https://your-domain.com/libs/sidra/tab6579_municipios.json 404 (Not Found)
-```
-
-**Causes**:
-
-1. The `dist/libs/` folder was not uploaded to production
-2. Server configuration blocking access to `.json` files
-3. File permissions incorrect on server
-4. Deployment script excluding the `libs/` directory
-
-**Solution**:
-
-1. Ensure entire `dist/` folder is deployed, including subdirectories
-2. Check server configuration allows serving `.json` files
-3. Verify file permissions: `chmod 644 dist/libs/sidra/*.json`
-4. Update deployment script to include all files
-
-#### Build Not Including libs/ Folder
-
-**Symptoms**: `dist/libs/` folder is empty or missing after build
-
-**Solution**:
-
-1. Verify `public/libs/` folder exists in source
-2. Check `vite.config.js` has `publicDir: '../public'`
-3. Rebuild: `npm run build`
-4. Verify: `ls -la dist/libs/sidra/`
 
 #### CORS/Network Errors for Nominatim API
 
@@ -139,22 +85,11 @@ If hosting your own reverse geocoding service, ensure CORS headers allow access 
 </IfModule>
 ```
 
-#### Nginx
-
-```nginx
-location /libs/ {
-    add_header Access-Control-Allow-Origin *;
-    add_header Content-Type application/json;
-    gzip on;
-    gzip_types application/json;
-}
-```
-
 ### Vite Build Configuration
 
 The build process (via `vite.config.js`) automatically:
 
-- Copies `public/libs/` to `dist/libs/`
+- Copies `public/` (service worker, icons, offline page) to `dist/`
 - Minifies JavaScript with Terser
 - Generates source maps
 - Creates code-split bundles
@@ -221,17 +156,16 @@ npm run build
 # Preview (serves dist/ folder on port 9001)
 npm run preview
 
-# Test critical endpoints
-curl -I http://localhost:9001/libs/sidra/tab6579_municipios.json
+# Test the main page
+curl -I http://localhost:9001/
 ```
 
 ### CDN Deployment (Optional)
 
 If using a CDN (e.g., jsDelivr, Cloudflare), ensure:
 
-1. The `libs/` folder is included in CDN distribution
-2. JSON files have correct MIME types
-3. CORS headers allow cross-origin requests
+1. JSON files (e.g. `manifest.json`) have correct MIME types
+2. CORS headers allow cross-origin requests
 
 ### Rollback Procedure
 
@@ -245,17 +179,6 @@ If a deployment fails:
 ### Monitoring
 
 After deployment, monitor for these errors:
-
-```javascript
-// Browser console errors - SIDRA JSON file
-"Failed to fetch: /libs/sidra/tab6579_municipios.json"
-"404 (Not Found)"
-
-// Network tab - SIDRA file
-// Status: 404 for libs/sidra/tab6579_municipios.json
-```
-
-If these errors appear, the deployment is incomplete.
 
 **CORS/Geocoding Errors** (Expected in production):
 

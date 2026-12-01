@@ -395,7 +395,7 @@ IBGE demographic statistics for the current municipality.
 
 - **StatCard anatomy:** Category (small caps) → Title → Value → Trend indicator
 - Filter pills: `bg-secondary-container rounded-full`, active = `bg-primary text-white`
-- Data source: IBGE SIDRA API (`IBGECityStatsService`) with offline fallback JSON
+- Data source: IBGE SIDRA API (`IBGECityStatsService`), with municipality details (not population) cached by `OfflineCacheService` for offline use
 - Values formatted according to Brazilian locale (pt-BR): numbers with `.` thousand separators, currency with `R$`
 
 ---

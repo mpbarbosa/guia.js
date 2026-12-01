@@ -220,7 +220,7 @@ python3 -m http.server 9000
 - Use `npm run build` before deployment to production
 - Use `npm run preview` to test production build locally
 
-**⚠️ Production Deployment**: Ensure the entire `dist/` folder is deployed, including the `dist/libs/sidra/` directory. See [DEPLOYMENT_GUIDE.md](docs/guides/DEPLOYMENT_GUIDE.md) for details.
+**⚠️ Production Deployment**: Ensure the entire `dist/` folder is deployed. See [DEPLOYMENT_GUIDE.md](docs/guides/DEPLOYMENT_GUIDE.md) for details.
 
 ### Quick Validation
 
@@ -315,10 +315,10 @@ The `scripts/` directory contains standalone shell scripts for maintenance, depl
 
 | Script | Purpose | Arguments | Related modules |
 |--------|---------|-----------|-----------------|
-| `scripts/fix-console-logging.sh` | Replace direct `console.*` calls with centralized logger | *(none)* | `src/utils/logger.js` |
+| `scripts/fix-console-logging.sh` | Replace direct `console.*` calls with centralized logger | *(none)* | `src/utils/logger.ts` |
 | `scripts/update-doc-dates.sh` | Update "Last Updated" dates in git-modified `.md` files | *(none)* | `docs/` |
 | `scripts/update-test-counts.sh` | Refresh the managed README test-status summary after a clean non-E2E Jest run | *(none)* | `README.md`, `jest.config.unit.js` |
-| `scripts/deploy-preflight.sh` | Production deployment pre-flight checklist (build + file checks + live smoke test) | *(none)* | `dist/`, `libs/sidra/tab6579_municipios.json`, `vite.config.js` |
+| `scripts/deploy-preflight.sh` | Production deployment pre-flight checklist (build + file checks + live smoke test) | *(none)* | `dist/`, `vite.config.js` |
 | `scripts/issue-cert.sh` | Issue the Let's Encrypt certificate for `guia.mpbarbosa.com` on the prod host over SSH (DNS and SSH pre-checks) | `--dry-run`, `-h`, `--help` | `docs/infrastructure/DEPLOYMENT.md` |
 | `scripts/build_and_deploy.sh` | Build production bundle and push to staging via sibling repo | `-h`, `--help`, `--source dist\|src` | `dist/`, `../mpbarbosa_site/shell_scripts/sync_to_staging.sh` |
 | `scripts/cleanup-ai-workflow.sh` | Remove old `.ai_workflow/` run artifact directories and local build/test caches | `--days N`, `--dry-run` | `.ai_workflow/`, `.jest-cache/`, `coverage/` |
@@ -437,7 +437,6 @@ guia_js/
 │   └── ISSUE_TEMPLATE/           # Issue templates
 ├── .husky/                       # Git hooks (pre-commit, pre-push)
 ├── examples/                     # Usage examples
-├── libs/                         # Offline data libraries (SIDRA)
 ├── eslint.config.js              # ESLint v9 flat configuration
 ├── package.json                  # Node.js project configuration
 ├── .github/scripts/cdn-delivery.sh               # CDN URL generator script

@@ -4,6 +4,12 @@ import vue from '@vitejs/plugin-vue';
 import { resolve, dirname } from 'path';
 import { existsSync } from 'fs';
 import { execSync } from 'child_process';
+import { fileURLToPath } from 'url';
+
+// Filesystem path of this repository. fileURLToPath (not new URL().pathname),
+// so a checkout path with spaces or other escaped characters, or a Windows
+// path, resolves correctly.
+const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 // Build stamp: the source commit and the moment this bundle was built, shown in
 // the footer version badge. A tree with uncommitted changes gets a "-dirty"
@@ -11,9 +17,9 @@ import { execSync } from 'child_process';
 // Falls back to GITHUB_SHA (CI) and then 'unknown' (no .git, e.g. Docker).
 function readGitCommit() {
   try {
-    const sha = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+    const sha = execSync('git rev-parse --short HEAD', { cwd: projectRoot, stdio: ['ignore', 'pipe', 'ignore'] })
       .toString().trim();
-    const dirty = execSync('git status --porcelain --untracked-files=no', { stdio: ['ignore', 'pipe', 'ignore'] })
+    const dirty = execSync('git status --porcelain --untracked-files=no', { cwd: projectRoot, stdio: ['ignore', 'pipe', 'ignore'] })
       .toString().trim() !== '';
     return dirty ? `${sha}-dirty` : sha;
   } catch {
@@ -22,12 +28,23 @@ function readGitCommit() {
 }
 
 // Plugin: resolve .js imports to .ts when the .ts file exists (gradual migration support)
+//
+// enforce: 'pre' is required. Without it Vite's built-in resolver runs first,
+// finds a same-named .js file on disk and never consults this plugin, so a
+// stale .js twin of a .ts module silently ships in the bundle (it did, for
+// five src/utils/ modules, until they were deleted). Running first makes the
+// .ts sibling always win. Importers inside node_modules are left alone so a
+// package that ships .ts sources next to its compiled .js keeps resolving to
+// the compiled output.
 function resolveJsToTs() {
   return {
     name: 'resolve-js-to-ts',
+    enforce: 'pre',
     resolveId(source, importer) {
       if (!source.startsWith('.') || !source.endsWith('.js') || !importer) return null;
-      const base = resolve(dirname(importer), source);
+      const importerPath = importer.split('?')[0];
+      if (importerPath.includes('/node_modules/')) return null;
+      const base = resolve(dirname(importerPath), source);
       const tsPath = base.replace(/\.js$/, '.ts');
       if (existsSync(tsPath)) return tsPath;
       return null;
@@ -60,7 +77,6 @@ function resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc) {
   };
 }
 
-
 export default defineConfig(({ mode }) => {
   const envVars = loadEnv(mode, process.cwd(), '');
 
@@ -70,9 +86,9 @@ export default defineConfig(({ mode }) => {
     envVars.VITE_AWS_LBS_BASE_URL ||
     'https://b2inkriw8k.execute-api.us-east-1.amazonaws.com';
 
-  const paratySrc = resolve(dirname(new URL(import.meta.url).pathname), '../paraty_geoservices/src/index.ts');
+  const paratySrc = resolve(projectRoot, '../paraty_geoservices/src/index.ts');
   const paratyChangeDetectionSrc = resolve(
-    dirname(new URL(import.meta.url).pathname),
+    projectRoot,
     '../paraty_geoservices/src/application/services/ChangeDetectionCoordinator.ts'
   );
 
@@ -91,7 +107,7 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: (() => {
-        const here = dirname(new URL(import.meta.url).pathname);
+        const here = projectRoot;
         // bessa_patterns.ts, ibira.js and paraty_geocore.js are now published npm
         // packages resolved from node_modules — no alias needed.
 
@@ -110,7 +126,7 @@ export default defineConfig(({ mode }) => {
     root: 'src',
     base: './',
     envDir: '..', // .env files live in project root, not in src/
-    publicDir: '../public', // Copy libs/ and service-worker.js from public/
+    publicDir: '../public', // service-worker.js, icons, offline.html
     
     build: {
       outDir: '../dist',

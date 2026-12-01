@@ -18,16 +18,27 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.resolve(__dirname, '../../.claude/skills/go-live-prod/step2_as_ubuntu.sh');
 
+// Git exports GIT_DIR (and friends) to hooks, and Husky's pre-push runs this
+// suite. Inherited, they make every `git` below - and the helper's own git
+// calls - act on the guia_js repository instead of the sandbox: commits into
+// it, and `git push origin HEAD:master` to its real origin. Strip them from
+// every child process.
+const childEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+
+// The script-path part of the helper's "deploy already running" pgrep pattern.
+const RUNNING_PATTERN = '[^ ]*(git_sync|';
+
 // The helper needs bash, git, flock and procps' `pgrep -a`. The Alpine test
 // image has none of bash/procps, so skip there rather than fail.
 const toolsPresent =
   spawnSync('bash', ['-c', 'command -v git && command -v flock && pgrep -af "^no-such-process$"; [ $? -le 1 ]'], {
     stdio: 'ignore',
+    env: childEnv,
   }).status === 0;
 const describeIfTools = toolsPresent ? describe : describe.skip;
 
 const run = (cmd, args, cwd) => {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' });
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', env: childEnv });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed: ${r.stderr}`);
   return r.stdout.trim();
 };
@@ -55,7 +66,7 @@ describeIfTools('go-live-prod step2_as_ubuntu.sh', () => {
 
   const helper = (args, { transform = (s) => s } = {}) => {
     writeFileSync(script, transform(sandboxed));
-    return spawnSync('bash', [script, ...args], { cwd: box, encoding: 'utf8' });
+    return spawnSync('bash', [script, ...args], { cwd: box, encoding: 'utf8', env: childEnv });
   };
 
   let sandboxed;
@@ -90,7 +101,14 @@ describeIfTools('go-live-prod step2_as_ubuntu.sh', () => {
       .replace(/^BACKUPS=.*$/m, `BACKUPS=${box}/www/.backups`)
       .replace(/^WEB_INDEX=.*$/m, `WEB_INDEX=${box}/www/guia_js/index.html`)
       .replace(/^LOCK=.*$/m, `LOCK=${box}/step2.lock`)
-      .replace(/^as_owner\(\) .*$/m, 'as_owner() { if [ "$1" = bash ]; then shift 2; "$1"; else "$@"; fi; }');
+      .replace(/^as_owner\(\) .*$/m, 'as_owner() { if [ "$1" = bash ]; then shift 2; "$1"; else "$@"; fi; }')
+      // The "deploy already running" check is machine-wide; on a dev box that
+      // runs the real git_sync cron it fired whenever the cron did. Only count
+      // scripts inside this sandbox (the fake git_sync.sh lives in box/bin).
+      .replace(RUNNING_PATTERN, () => `${box.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/${RUNNING_PATTERN}`);
+    if (!sandboxed.includes(`/${RUNNING_PATTERN}`)) {
+      throw new Error(`step2_as_ubuntu.sh no longer contains "${RUNNING_PATTERN}"; update the sandboxing above`);
+    }
     script = path.join(box, 'helper.sh');
   });
 
@@ -121,7 +139,7 @@ describeIfTools('go-live-prod step2_as_ubuntu.sh', () => {
     const sync = path.join(box, 'bin/git_sync.sh');
     writeFileSync(sync, '#!/bin/bash\nsleep 5\n');
     chmodSync(sync, 0o755);
-    const child = spawn('/bin/bash', [sync], { stdio: 'ignore' });
+    const child = spawn('/bin/bash', [sync], { stdio: 'ignore', env: childEnv });
     try {
       await new Promise((r) => setTimeout(r, 300));
       const r = helper([shas.two]);
@@ -134,7 +152,7 @@ describeIfTools('go-live-prod step2_as_ubuntu.sh', () => {
   });
 
   test('refuses while another run holds the lock', async () => {
-    const holder = spawn('flock', [path.join(box, 'step2.lock'), 'sleep', '5'], { stdio: 'ignore' });
+    const holder = spawn('flock', [path.join(box, 'step2.lock'), 'sleep', '5'], { stdio: 'ignore', env: childEnv });
     try {
       await new Promise((r) => setTimeout(r, 300));
       const r = helper([shas.two]);

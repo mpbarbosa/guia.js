@@ -821,7 +821,6 @@ displayer.addObserver((data) => {
 **Data Source**:
 
 - Online: IBGE SIDRA API (https://servicodados.ibge.gov.br/api/v3/agregados/6579)
-- Offline: `libs/sidra/tab6579_municipios.json` (190KB fallback)
 
 ---
 
@@ -1562,7 +1561,6 @@ addrDisplayer.display(standardAddress);
 
 - **Location API**: `https://servicodados.ibge.gov.br/api/v1/localidades/estados/`
 - **SIDRA API**: `https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-6/variaveis/9324`
-- **Offline Fallback**: `libs/sidra/tab6579_municipios.json` (190KB)
 
 ### Google Maps
 

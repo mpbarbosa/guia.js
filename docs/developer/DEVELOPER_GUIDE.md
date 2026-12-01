@@ -198,7 +198,8 @@ guia_js/
 │
 ├── package.json           # Node.js configuration
 ├── eslint.config.js       # ESLint configuration
-├── jest.config.js         # Jest configuration (in package.json)
+├── jest.config.js         # Jest configuration (default `npm test`)
+├── jest.siblings.js       # Locates sibling repos for Jest (works from git worktrees)
 └── README.md              # Project README
 ```
 

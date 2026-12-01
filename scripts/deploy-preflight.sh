@@ -21,10 +21,12 @@
 #   2. Runs "npm run build"; exits 1 if build fails.
 #   3. Verifies dist/index.html exists.
 #   4. Verifies dist/assets/ contains JS and CSS files.
-#   5. Fails if port 9001 is already taken; otherwise starts "vite preview
+#   5. Verifies every file in service-worker.js's STATIC_ASSETS precache list
+#      exists in dist/ (one missing file and the service worker caches nothing).
+#   6. Fails if port 9001 is already taken; otherwise starts "vite preview
 #      --port 9001 --strictPort" in its own process group and smoke-tests:
 #        GET /  → HTTP 200
-#   6. Stops the preview server's whole process group and prints a
+#   7. Stops the preview server's whole process group and prints a
 #      deployment-ready summary. An EXIT/INT/TERM/HUP trap stops it on every
 #      other exit path too (failed check, Ctrl-C, killed parent).
 #
@@ -85,6 +87,33 @@ else
     echo "  ❌ assets/ directory missing"
     exit 1
 fi
+
+# Every file the service worker precaches must be in dist/. Its install step
+# uses cache.addAll(), which is all-or-nothing: one missing file (e.g. a
+# gitignored manifest.json) and nothing is precached - no app shell, no
+# offline.html - and skipWaiting() is skipped, so updates wait. The install
+# handler catches the error, so nothing else reports it. vite preview answers
+# unknown paths with index.html (200), so the smoke test cannot catch it either.
+if [ ! -f "dist/service-worker.js" ]; then
+    echo "  ❌ service-worker.js missing"
+    exit 1
+fi
+SW_ASSETS="$(sed -n '/^const STATIC_ASSETS = \[/,/^\];/p' dist/service-worker.js | grep -o "'\./[^']*'" | tr -d "'")"
+if [ -z "$SW_ASSETS" ]; then
+    echo "  ❌ Could not read the STATIC_ASSETS list from dist/service-worker.js"
+    exit 1
+fi
+SW_MISSING=""
+for asset in $SW_ASSETS; do
+    rel="${asset#./}"
+    [ -n "$rel" ] || rel="index.html"   # './' is served as index.html
+    [ -f "dist/$rel" ] || SW_MISSING="$SW_MISSING $asset"
+done
+if [ -n "$SW_MISSING" ]; then
+    echo "  ❌ Precached by service-worker.js but missing from dist/:$SW_MISSING"
+    exit 1
+fi
+echo "  ✅ All $(echo "$SW_ASSETS" | wc -l) service-worker precache files present"
 
 # 4. Test build locally
 echo ""

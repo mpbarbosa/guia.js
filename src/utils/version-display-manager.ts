@@ -6,7 +6,15 @@
  * @since 0.11.0-alpha
  */
 
-import { VERSION, BUILD_DATE, VERSION_WITH_DATE } from '../config/version.js';
+import {
+  VERSION,
+  BUILD_DATE,
+  BUILD_TIME,
+  GIT_COMMIT,
+  COMMIT_URL,
+  VERSION_WITH_DATE,
+  formatBuildTime,
+} from '../config/version.js';
 
 /**
  * VersionDisplayManager
@@ -235,7 +243,24 @@ class VersionDisplayManager {
     // Build date
     const buildDateEl = document.getElementById('modal-build-date');
     if (buildDateEl) {
-      buildDateEl.textContent = BUILD_DATE;
+      buildDateEl.textContent = formatBuildTime();
+      if (BUILD_TIME) buildDateEl.setAttribute('title', BUILD_TIME);
+    }
+
+    // Commit (linked to GitHub when it is a real SHA)
+    const commitEl = document.getElementById('modal-commit');
+    if (commitEl) {
+      commitEl.textContent = '';
+      if (COMMIT_URL) {
+        const link = document.createElement('a');
+        link.href = COMMIT_URL;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = GIT_COMMIT;
+        commitEl.appendChild(link);
+      } else {
+        commitEl.textContent = GIT_COMMIT;
+      }
     }
 
     // Browser info
@@ -297,7 +322,8 @@ class VersionDisplayManager {
   _logVersionToConsole() {
     console.log('%c🗺️ Guia Turístico', 'font-size: 20px; font-weight: bold; color: #6750a4;');
     console.log(`%cVersion: ${VERSION}`, 'font-size: 14px; font-weight: bold;');
-    console.log(`%cBuild Date: ${BUILD_DATE}`, 'font-size: 12px;');
+    console.log(`%cBuild Date: ${BUILD_TIME || BUILD_DATE}`, 'font-size: 12px;');
+    console.log(`%cCommit: ${GIT_COMMIT}`, 'font-size: 12px;');
     console.log(`%cBrowser: ${this._getBrowserInfo()}`, 'font-size: 12px;');
     console.log(`%cUser Agent: ${navigator.userAgent}`, 'font-size: 11px; color: #666;');
     console.log('%c━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'color: #6750a4;');

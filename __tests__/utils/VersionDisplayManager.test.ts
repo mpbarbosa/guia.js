@@ -26,6 +26,7 @@ function buildDom() {
           <button class="version-modal-close">×</button>
           <span id="modal-version"></span>
           <span id="modal-build-date"></span>
+          <span id="modal-commit"></span>
           <span id="modal-browser"></span>
           <span id="modal-user-agent"></span>
         </div>
@@ -120,6 +121,13 @@ describe('VersionDisplayManager modal', () => {
     buildDom();
     const mod = await import('../../src/utils/version-display-manager.js');
     mod.default.init();
+  });
+
+  test('openModal fills the commit and build date rows', async () => {
+    const { default: vdm } = await import('../../src/utils/version-display-manager.js');
+    vdm.openModal();
+    expect(document.getElementById('modal-commit').textContent).toBe('dev');
+    expect(document.getElementById('modal-build-date').textContent).toBeTruthy();
   });
 
   test('openModal sets isModalOpen to true', async () => {

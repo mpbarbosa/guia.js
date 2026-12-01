@@ -684,6 +684,10 @@
               <span class="version-info-value" id="modal-build-date">-</span>
             </div>
             <div class="version-info-row">
+              <span class="version-info-label">Commit:</span>
+              <span class="version-info-value" id="modal-commit">-</span>
+            </div>
+            <div class="version-info-row">
               <span class="version-info-label">Navegador:</span>
               <span class="version-info-value" id="modal-browser">-</span>
             </div>
@@ -737,7 +741,7 @@
     
     <!-- Update version display with enhanced manager -->
     <script type="module">
-      import versionDisplayManager from './utils/version-display-manager.ts';
+      import versionDisplayManager from './utils/version-display-manager.js';
       
       // Initialize version display manager
       // - Updates version badge

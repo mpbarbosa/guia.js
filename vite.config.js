@@ -3,12 +3,29 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { resolve, dirname } from 'path';
 import { existsSync } from 'fs';
+import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
 // Filesystem path of this repository. fileURLToPath (not new URL().pathname),
 // so a checkout path with spaces or other escaped characters, or a Windows
 // path, resolves correctly.
 const projectRoot = dirname(fileURLToPath(import.meta.url));
+
+// Build stamp: the source commit and the moment this bundle was built, shown in
+// the footer version badge. A tree with uncommitted changes gets a "-dirty"
+// suffix so a bundle is never mistaken for the commit it was not built from.
+// Falls back to GITHUB_SHA (CI) and then 'unknown' (no .git, e.g. Docker).
+function readGitCommit() {
+  try {
+    const sha = execSync('git rev-parse --short HEAD', { cwd: projectRoot, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString().trim();
+    const dirty = execSync('git status --porcelain --untracked-files=no', { cwd: projectRoot, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString().trim() !== '';
+    return dirty ? `${sha}-dirty` : sha;
+  } catch {
+    return process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 7) : 'unknown';
+  }
+}
 
 // Plugin: resolve .js imports to .ts when the .ts file exists (gradual migration support)
 //
@@ -76,6 +93,10 @@ export default defineConfig(({ mode }) => {
   );
 
   return {
+    define: {
+      __GIT_COMMIT__: JSON.stringify(readGitCommit()),
+      __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    },
     plugins: [
       tailwindcss(),
       resolveJsToTs(),

@@ -45,8 +45,9 @@ itself after every staging push, so stage B is usually "wait, then verify".
   resolves there. It is the same box as agora and brasileirao, so a command
   there affects all of them.
 - **Reach it over SSM**, not SSH: `mpbarbosa_site/shell_scripts/run_on_prod_via_ssm.sh`
-  with `PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb`. **That runner's
-  default instance is still the old host**, so always pass `PROD_INSTANCE_ID`.
+  with `PROD_INSTANCE_ID=mi-08b81ea9a80eda757 AWS_PROFILE=mpb`. The runner has
+  defaulted to host-c since mpbarbosa/mpbarbosa_site#86 (2026-12-01); passing
+  `PROD_INSTANCE_ID` anyway keeps the target explicit in the transcript.
   SSM commands run **as root**; anything that writes the web root or the
   checkouts must drop to `ubuntu` (see stage B). SSH is not set up for this flow:
   host-c's `authorized_keys` holds only the Lightsail default key, not
@@ -161,11 +162,11 @@ minutes ending in 0). `__tests__/skills/step2_as_ubuntu.test.js` drives every
 one of these branches against stubs.
 
 Expect `✓ Step 2 completed successfully!` and `web root now references:
-assets/main-<hash>.js` with stage A's hash. **Do not use
-`mpbarbosa_site/shell_scripts/prod_deploy.sh` for this.** It runs step 2 as root
-over SSM, which also restarts nginx and `busca_vagas_node_app` and leaves the
-root-owned backups that break the next cron deploy. Its default instance is
-also still the old host.
+assets/main-<hash>.js` with stage A's hash. **Prefer this helper over
+`mpbarbosa_site/shell_scripts/prod_deploy.sh`.** Since mpbarbosa/mpbarbosa_site#86
+that script also targets host-c and runs step 2 as the web root's owner, but it
+pulls and publishes whatever the staging branch's HEAD is, with none of the SHA,
+lock or overlap checks above.
 
 ## Verify
 

@@ -36,7 +36,12 @@ export default {
   ],
   
   // Ignore helpers and non-E2E tests
+  // Claude Code session worktrees are full repo copies: never collect their
+  // tests or let their __mocks__ collide with ours in the haste map.
+  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+
   testPathIgnorePatterns: [
+    '<rootDir>/.claude/',
     '/node_modules/',
     '/__mocks__/',
     '/__tests__/helpers/',

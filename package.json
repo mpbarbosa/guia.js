@@ -96,7 +96,11 @@
     "maxWorkers": 1,
     "cacheDirectory": ".jest-cache",
     "testTimeout": 30000,
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.claude/"
+    ],
     "testPathIgnorePatterns": [
+      "<rootDir>/.claude/",
       "/node_modules/",
       "/__mocks__/",
       "/__tests__/helpers/",

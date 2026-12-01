@@ -157,10 +157,10 @@ npm run deploy
 ### 4a. issue-cert.sh
 
 **Path**: `scripts/issue-cert.sh`
-**Purpose**: From a workstation, SSH into the prod web server and issue the Let's Encrypt certificate for `guia.mpbarbosa.com` with `certbot certonly --nginx`. It only obtains the certificate; nginx vhosts are not touched.
-**Usage**: `./scripts/issue-cert.sh [--dry-run] [-h|--help]`
+**Purpose**: From a workstation, reach the prod web server over AWS SSM and issue the Let's Encrypt certificate for `guia.mpbarbosa.com` with `certbot certonly --nginx`. It only obtains the certificate; nginx vhosts are not touched.
+**Usage**: `AWS_PROFILE=mpb ./scripts/issue-cert.sh [--dry-run] [-h|--help]`
 
-**Before the first run against host-c**: the SSH probe runs in batch mode, so it fails until host-c's host key is trusted on this machine and its `authorized_keys` holds the key you use. Neither was set up when the defaults moved to host-c on 2026-11-30. Compare the fingerprint with the Lightsail console before accepting it once interactively. Certificate renewal does not need this script: it runs on host-c's own `certbot` timer.
+**Why SSM, not SSH**: host-c's `authorized_keys` holds only the Lightsail default key (not `web_server.ppk`), and its port 22 is not open to every workstation. SSM needs neither: the agent on the host dials out. The profile needs `ssm:SendCommand` on the instance; the read-only default profile does not have it. Certificate renewal does not need this script: it runs on host-c's own `certbot` timer.
 
 **Arguments**:
 
@@ -173,21 +173,24 @@ npm run deploy
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `PROD_HOST` | `ubuntu@54.232.65.219` | SSH target |
+| `PROD_INSTANCE_ID` | `mi-08b81ea9a80eda757` | SSM managed instance (host-c) |
+| `AWS_REGION` | `sa-east-1` | Region of the instance |
+| `AWS_PROFILE` | (aws CLI default) | Read by the aws CLI; needs `ssm:SendCommand` |
 | `EXPECTED_IP` | `54.232.65.219` | IP the domain must resolve to |
 | `CERT_DOMAIN` | `guia.mpbarbosa.com` | Domain to certify |
 | `AUTH_NS` | `dina.ns.cloudflare.com` | Authoritative name server queried for the A record |
-| `SSH_KEY_PPK` | `~/Downloads/web_server.ppk` | PuTTY key, used with `plink` when both exist |
-| `SSH_KEY` | (empty) | OpenSSH key for `ssh -i`, used when `plink`/PPK are unavailable |
-| `SSH_TIMEOUT` | `20` | Seconds allowed for the SSH reachability probe |
+| `SSM_TIMEOUT` | `300` | Seconds to wait for the remote run to finish |
+| `SSM_POLL` | `5` | Seconds between status polls |
 
 **What it does** (each check stops the script before the next):
 
 1. **DNS**: asks the authoritative name server for the domain's A record and requires it to equal `EXPECTED_IP`. NXDOMAIN, a Cloudflare-proxied IP, or any AAAA record fails here.
-2. **SSH**: runs a no-op remote command. A timeout usually means the host-c Lightsail firewall does not allow port 22 from this machine; the error prints the current public IP.
-3. **certbot** (on the prod host): `nginx -t`, then `certbot certonly --nginx --non-interactive --cert-name <domain> -d <domain>` (plus `--keep-until-expiring` on a real run, `--dry-run` otherwise), then the certificate details, a `certbot renew --dry-run`, and the renewal timer.
+2. **SSM**: requires the managed instance to report `PingStatus` `Online` to the profile in use. An empty answer usually means the wrong profile or an expired `aws login` session; nothing is sent in that case.
+3. **certbot** (on the prod host, as root, via `AWS-RunShellScript`): `nginx -t`, then `certbot certonly --nginx --non-interactive --cert-name <domain> -d <domain>` (plus `--keep-until-expiring` on a real run, `--dry-run` otherwise), then the certificate details, a `certbot renew --dry-run`, and the renewal timer.
 
 Re-running is safe: `--keep-until-expiring` leaves a valid certificate alone. `--non-interactive` relies on the ACME account already registered on the host for the existing `www.mpbarbosa.com` certificate.
+
+The remote stdout and stderr are printed when the command finishes; the script fails if the SSM status is not `Success` or the remote exit code is not 0. Tests: `__tests__/scripts/issue-cert.test.js` (stub `dig` and `aws`).
 
 **Exit codes**: `0` certificate issued or already valid, `1` a check or remote step failed, `2` bad usage.
 

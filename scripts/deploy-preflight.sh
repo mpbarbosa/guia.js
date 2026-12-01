@@ -23,10 +23,13 @@
 #   4. Verifies dist/assets/ contains JS and CSS files.
 #   5. Verifies every file in service-worker.js's STATIC_ASSETS precache list
 #      exists in dist/ (one missing file and the service worker caches nothing).
-#   6. Fails if port 9001 is already taken; otherwise starts "vite preview
+#   6. Fails if dist/assets/*.js imports paraty_geoservices or
+#      catas_altas_speech from cdn.jsdelivr.net (a sibling checkout was not
+#      found, so the build is not the one production should ship).
+#   7. Fails if port 9001 is already taken; otherwise starts "vite preview
 #      --port 9001 --strictPort" in its own process group and smoke-tests:
 #        GET /  → HTTP 200
-#   7. Stops the preview server's whole process group and prints a
+#   8. Stops the preview server's whole process group and prints a
 #      deployment-ready summary. An EXIT/INT/TERM/HUP trap stops it on every
 #      other exit path too (failed check, Ctrl-C, killed parent).
 #
@@ -114,6 +117,20 @@ if [ -n "$SW_MISSING" ]; then
     exit 1
 fi
 echo "  ✅ All $(echo "$SW_ASSETS" | wc -l) service-worker precache files present"
+
+# Production bundles paraty_geoservices and catas_altas_speech from their local
+# sibling checkouts (see jest.siblings.js). When vite.config.js cannot find a
+# sibling it silently falls back to runtime jsDelivr imports, which load a
+# pinned release instead of the code this build was tested against. Refuse
+# such a CDN-mode build.
+CDN_IMPORTS="$(grep -oE 'cdn\.jsdelivr\.net/gh/mpbarbosa/(paraty_geoservices|catas_altas_speech)@[^/"'\'']*' dist/assets/*.js 2>/dev/null | sort | uniq -c)"
+if [ -n "$CDN_IMPORTS" ]; then
+    echo "  ❌ Bundle imports sibling packages from the CDN instead of bundling them:"
+    echo "$CDN_IMPORTS" | sed 's/^/       /'
+    echo "     Clone the sibling repos next to this checkout or set GUIA_SIBLINGS_DIR, then rebuild."
+    exit 1
+fi
+echo "  ✅ Sibling packages bundled (no jsDelivr imports of paraty_geoservices/catas_altas_speech)"
 
 # 4. Test build locally
 echo ""

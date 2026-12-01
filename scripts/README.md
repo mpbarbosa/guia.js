@@ -319,8 +319,9 @@ jobs:
 2. Runs `npm run build` and fails if the build errors
 3. Verifies that `dist/index.html` exists
 4. Verifies that `dist/assets/` contains JS and CSS files
-5. Fails if port 9001 is already taken; otherwise starts `vite preview --port 9001 --strictPort` in its own process group and tests that `/` returns HTTP 200
-6. Stops the preview server's whole process group and prints a deployment-ready summary. A trap does the same on every other exit (failed check, Ctrl-C, `SIGTERM`), so no `vite preview` is left running
+5. Verifies that every file in `service-worker.js`'s `STATIC_ASSETS` precache list exists in `dist/` (one missing file and the service worker precaches nothing, including `offline.html`)
+6. Fails if port 9001 is already taken; otherwise starts `vite preview --port 9001 --strictPort` in its own process group and tests that `/` returns HTTP 200
+7. Stops the preview server's whole process group and prints a deployment-ready summary. A trap does the same on every other exit (failed check, Ctrl-C, `SIGTERM`), so no `vite preview` is left running
 
 **Exit codes**:
 

@@ -85,6 +85,7 @@ public/*
 !public/offline.html
 !public/favicon.svg
 !public/service-worker.js
+!public/manifest.json
 !public/v1/
 !public/v1/**
 

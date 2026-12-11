@@ -3,12 +3,13 @@
  */
 import { jest } from '@jest/globals';
 
-// Mock maplibre-gl before any module imports — required for ESM mocking
+// Mock leaflet before any module imports — required for ESM mocking
 const mockMap = {
-  setCenter: jest.fn(),
-  resize: jest.fn(),
-  addControl: jest.fn(),
-  on: jest.fn((event: string, cb: () => void) => { if (event === 'load') cb(); }),
+  setView: jest.fn(() => mockMap),
+  panTo: jest.fn(),
+  invalidateSize: jest.fn(),
+  on: jest.fn(),
+  remove: jest.fn(),
 };
 
 // Use unstable_mockModule for ESM packages (jest.mock does not intercept ESM imports)
@@ -16,15 +17,17 @@ let mount: typeof import('@vue/test-utils')['mount'];
 let MapView: typeof import('../../../src/components/views/MapView.vue')['default'];
 
 beforeAll(async () => {
-  const mapLibreMock = {
-    Map: jest.fn(() => mockMap),
-    Marker: jest.fn(() => ({ setLngLat: jest.fn().mockReturnThis(), addTo: jest.fn() })),
-    NavigationControl: jest.fn(),
+  const leafletMock = {
+    map: jest.fn(() => mockMap),
+    tileLayer: jest.fn(() => ({ addTo: jest.fn() })),
+    marker: jest.fn(() => ({ setLatLng: jest.fn().mockReturnThis(), addTo: jest.fn().mockReturnThis() })),
+    divIcon: jest.fn(() => ({})),
+    control: { zoom: jest.fn(() => ({ addTo: jest.fn() })) },
   };
-  await jest.unstable_mockModule('maplibre-gl', () => ({
+  await jest.unstable_mockModule('leaflet', () => ({
     __esModule: true,
-    default: mapLibreMock,
-    ...mapLibreMock,
+    default: leafletMock,
+    ...leafletMock,
   }));
 
   const testUtils = await import('@vue/test-utils');

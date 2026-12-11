@@ -3,12 +3,12 @@
  */
 import { ref, nextTick } from 'vue';
 import { useMapDisplayer } from '../../src/composables/useMapDisplayer';
-import MapLibreDisplayer from '../../src/html/MapLibreDisplayer';
+import LeafletMapDisplayer from '../../src/html/LeafletMapDisplayer';
 import PositionManager from '../../src/core/PositionManager';
 import AddressCache from '../../src/data/AddressCache';
 
-// Mocks for MapLibreDisplayer, PositionManager, and AddressCache
-jest.mock('../../src/html/MapLibreDisplayer', () => {
+// Mocks for LeafletMapDisplayer, PositionManager, and AddressCache
+jest.mock('../../src/html/LeafletMapDisplayer', () => {
   return jest.fn().mockImplementation(() => ({
     mount: jest.fn(),
     updatePosition: jest.fn(),
@@ -60,8 +60,8 @@ describe('useMapDisplayer', () => {
       offMapClick: jest.fn(),
     };
 
-    // MapLibreDisplayer mock
-    (MapLibreDisplayer as unknown as jest.Mock).mockImplementation(() => mapDisplayerInstance);
+    // LeafletMapDisplayer mock
+    (LeafletMapDisplayer as unknown as jest.Mock).mockImplementation(() => mapDisplayerInstance);
 
     // PositionManager mock
     (PositionManager.getInstance as jest.Mock).mockReturnValue({
@@ -99,14 +99,14 @@ describe('useMapDisplayer', () => {
     expect(city.value).toBe('—');
   });
 
-  it('mounts MapLibreDisplayer and subscribes observers on mount', async () => {
+  it('mounts LeafletMapDisplayer and subscribes observers on mount', async () => {
     useMapDisplayer();
     // Simulate onMounted
     await triggerVueLifecycle(() => {
       // onMounted is called inside useMapDisplayer, so nothing to do here
     });
 
-    expect(MapLibreDisplayer).toHaveBeenCalledWith('maplibre-map', '');
+    expect(LeafletMapDisplayer).toHaveBeenCalledWith('location-map', '');
     expect(mapDisplayerInstance.mount).toHaveBeenCalled();
     expect(positionSubscribers.length).toBe(1);
     expect(addressSubscribers.length).toBe(1);

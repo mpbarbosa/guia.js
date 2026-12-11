@@ -28,7 +28,7 @@ import PositionManager from '../core/PositionManager.js';
 import { GeoPosition } from 'paraty_geocore.js';
 import type { GeoPosition as GeoservicesGeoPosition } from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.5/dist/esm/index.js';
 import { debug, log, warn, error } from '../utils/logger.js';
-import MapLibreDisplayer from '../html/MapLibreDisplayer.js';
+import LeafletMapDisplayer from '../html/LeafletMapDisplayer.js';
 import HTMLConfirmationBufferDisplayer from '../html/HTMLConfirmationBufferDisplayer.js';
 import HTMLRoutePlannerPanel from '../html/HTMLRoutePlannerPanel.js';
 import {
@@ -108,7 +108,7 @@ class HomeViewController {
   private _ownsChronometer: boolean;
 
   private _boundHandlers: Record<string, EventListener>;
-  private _mapDisplayer: MapLibreDisplayer | null;
+  private _mapDisplayer: LeafletMapDisplayer | null;
   private _mapPositionObserver: MapPositionObserver | null;
   private _routePlannerPanel: HTMLRoutePlannerPanel | null;
   private _routePlannerPositionObserver: MapPositionObserver | null;
@@ -208,7 +208,7 @@ class HomeViewController {
       // 3. Set up event listeners (stub for Step 4)
       this._setupEventListeners();
       
-      // 4. Initialize MapLibre map displayer
+      // 4. Initialize Leaflet map displayer
       this._initializeMapDisplayer();
 
       // 5. Initialize confirmation-buffer debug card
@@ -299,6 +299,7 @@ class HomeViewController {
     if (this._mapPositionObserver) {
       PositionManager.getInstance().unsubscribe(this._mapPositionObserver as { update?: (...args: unknown[]) => void });
       this._mapPositionObserver = null;
+      this._mapDisplayer?.destroy();
       this._mapDisplayer = null;
     }
 
@@ -433,12 +434,12 @@ class HomeViewController {
   }
 
   /**
-   * Initializes the MapLibre map displayer and subscribes to position updates.
+   * Initializes the Leaflet map displayer and subscribes to position updates.
    * @private
    */
   private _initializeMapDisplayer(): void {
     try {
-      this._mapDisplayer = new MapLibreDisplayer('maplibre-map', 'map-toggle-btn');
+      this._mapDisplayer = new LeafletMapDisplayer('location-map', 'map-toggle-btn');
       this._mapDisplayer.bindToggleButton();
 
       // Observer that forwards position changes to the map displayer
@@ -453,9 +454,9 @@ class HomeViewController {
       };
 
       PositionManager.getInstance().subscribe(this._mapPositionObserver as { update?: (...args: unknown[]) => void });
-      log('HomeViewController: MapLibreDisplayer initialized');
+      log('HomeViewController: LeafletMapDisplayer initialized');
     } catch (err) {
-      error('HomeViewController: Failed to initialize MapLibreDisplayer:', err);
+      error('HomeViewController: Failed to initialize LeafletMapDisplayer:', err);
       // Non-critical — app works without the map
     }
   }

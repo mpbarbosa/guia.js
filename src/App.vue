@@ -4,6 +4,7 @@ import { RouterView, useRoute } from 'vue-router';
 import AppBar from './components/AppBar.vue';
 import AppFooter from './components/AppFooter.vue';
 import BottomNav from './components/BottomNav.vue';
+import SpeechUnlockHint from './components/SpeechUnlockHint.vue';
 
 /** Scroll container wrapping <main> and the footer (siblings, so the footer
  *  keeps its page-level contentinfo landmark). */
@@ -38,6 +39,7 @@ watch(
       <AppFooter />
     </div>
     <BottomNav class="lg:hidden" />
+    <SpeechUnlockHint />
   </div>
 </template>
 

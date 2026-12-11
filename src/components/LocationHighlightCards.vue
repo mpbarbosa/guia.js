@@ -7,7 +7,7 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
 </script>
 
 <template>
-  <section class="location-highlights grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-6" aria-label="Destaques de localização">
+  <section class="location-highlights grid grid-cols-1 !gap-3 md:grid-cols-3 md:!gap-6" aria-label="Destaques de localização">
     <div
       class="highlight-card glass-card relative p-6"
       role="region"

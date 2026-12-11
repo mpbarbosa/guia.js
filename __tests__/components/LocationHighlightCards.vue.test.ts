@@ -43,6 +43,8 @@ describe('LocationHighlightCards.vue', () => {
     // grid-cols-1 matters: legacy `.location-highlights { justify-content: center }`
     // otherwise shrinks the single mobile column to its content width.
     expect(section.classes()).toEqual(expect.arrayContaining(['grid', 'grid-cols-1', 'md:grid-cols-3']));
+    // Important variants: the legacy @media (max-width: 640px) rule sets gap: 16px.
+    expect(section.classes()).toEqual(expect.arrayContaining(['!gap-3', 'md:!gap-6']));
     // Decorative icon tiles are desktop-only so the address fits on a phone screen.
     for (const tile of section.findAll('.icon-tile')) {
       expect(tile.classes()).toEqual(expect.arrayContaining(['hidden', 'md:flex']));

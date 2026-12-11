@@ -20,9 +20,11 @@ describe('AppHeroHeader.vue', () => {
     expect(container.classes()).toEqual(expect.arrayContaining(['text-center', 'space-y-6', 'shrink-0']));
   });
 
-  it('is hidden on phones and shown from md up, staying in the DOM', () => {
+  it('is visually hidden on phones but stays accessible and in the DOM', () => {
     const container = wrapper.get('div.hero-header');
-    expect(container.classes()).toEqual(expect.arrayContaining(['hidden', 'md:block']));
+    // sr-only, not display:none: screen readers keep the page <h1> on phones.
+    expect(container.classes()).toContain('max-md:sr-only');
+    expect(container.classes()).not.toContain('hidden');
     // Legacy displayers write to these by id, so they must still be rendered.
     expect(wrapper.find('#header-location-text').exists()).toBe(true);
     expect(wrapper.find('#hero-regiao-metropolitana').exists()).toBe(true);

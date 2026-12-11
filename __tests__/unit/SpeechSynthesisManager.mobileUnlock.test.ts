@@ -41,6 +41,7 @@ function createSynth() {
 }
 
 const SpeechSynthesisManager = (await import('../../src/speech/SpeechSynthesisManager.js')).default;
+const { SPEECH_BLOCKED_EVENT, SPEECH_UNLOCKED_EVENT, isSpeechWaitingForGesture } = await import('../../src/speech/speechUnlockEvents.js');
 
 function setUserActivation(value: { hasBeenActive: boolean } | undefined) {
     Object.defineProperty(navigator, 'userActivation', { configurable: true, value });
@@ -200,5 +201,77 @@ describe('SpeechSynthesisManager mobile unlock', () => {
             expect(manager.speechUnlocked).toBe(true);
             expect(spokenTexts(synth)).toEqual(['Você está em Curitiba']);
         });
+    });
+});
+
+describe('SpeechSynthesisManager unlock-hint events', () => {
+    let synth: ReturnType<typeof createSynth>;
+    let manager: InstanceType<typeof SpeechSynthesisManager> | null;
+    let events: string[];
+    const record = (e: Event) => events.push(e.type);
+
+    beforeEach(() => {
+        synth = createSynth();
+        (window as any).speechSynthesis = synth;
+        manager = null;
+        events = [];
+        document.addEventListener(SPEECH_BLOCKED_EVENT, record);
+        document.addEventListener(SPEECH_UNLOCKED_EVENT, record);
+    });
+
+    afterEach(() => {
+        manager?.destroy();
+        document.removeEventListener(SPEECH_BLOCKED_EVENT, record);
+        document.removeEventListener(SPEECH_UNLOCKED_EVENT, record);
+        setUserActivation(undefined);
+    });
+
+    test('a held announcement asks for a tap once, and the tap clears it', () => {
+        setUserActivation({ hasBeenActive: false });
+        manager = new SpeechSynthesisManager();
+        manager.speak('Você está em Curitiba', 3);
+        manager.speak('Bairro Centro', 2);
+
+        expect(events).toEqual([SPEECH_BLOCKED_EVENT]);
+        expect(isSpeechWaitingForGesture()).toBe(true);
+
+        document.dispatchEvent(new Event('touchend'));
+
+        expect(events).toEqual([SPEECH_BLOCKED_EVENT, SPEECH_UNLOCKED_EVENT]);
+        expect(isSpeechWaitingForGesture()).toBe(false);
+    });
+
+    test('no hint when nothing is waiting to be said', () => {
+        setUserActivation({ hasBeenActive: false });
+        manager = new SpeechSynthesisManager();
+        document.dispatchEvent(new Event('click'));
+
+        expect(events).toEqual([]);
+    });
+
+    test('no hint when speech is already allowed', () => {
+        manager = new SpeechSynthesisManager();
+        manager.speak('Você está em Curitiba', 3);
+
+        expect(events).toEqual([]);
+    });
+
+    test('a not-allowed refusal asks for a tap', () => {
+        manager = new SpeechSynthesisManager();
+        manager.speak('Você está em Curitiba', 3);
+        (synth.speak.mock.calls[0][0] as FakeUtterance).onerror!({ error: 'not-allowed' });
+
+        expect(events).toEqual([SPEECH_BLOCKED_EVENT]);
+    });
+
+    test('destroying the manager while an announcement waits clears the hint', () => {
+        setUserActivation({ hasBeenActive: false });
+        manager = new SpeechSynthesisManager();
+        manager.speak('Você está em Curitiba', 3);
+        manager.destroy();
+        manager = null;
+
+        expect(events).toEqual([SPEECH_BLOCKED_EVENT, SPEECH_UNLOCKED_EVENT]);
+        expect(isSpeechWaitingForGesture()).toBe(false);
     });
 });

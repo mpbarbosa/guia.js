@@ -63,6 +63,7 @@ import VoiceLoader from './VoiceLoader.js';
 import VoiceSelector from './VoiceSelector.js';
 import SpeechConfiguration from './SpeechConfiguration.js';
 import timerManager from '../utils/TimerManager.js';
+import { notifySpeechBlocked, notifySpeechUnlocked } from './speechUnlockEvents.js';
 
 // Logging functions are now instance methods for configurable logging control
 
@@ -755,6 +756,7 @@ class SpeechSynthesisManager {
         // items expire after 30 s, and the user may tap later than that.
         if (!this.speechUnlocked) {
             this._heldItem = { text: text.trim(), priority };
+            notifySpeechBlocked();
         }
 
         // STEP 3: Conditional Processing Initiation - Intelligent queue processing
@@ -796,6 +798,7 @@ class SpeechSynthesisManager {
         // The browser may have recorded a gesture we did not listen for.
         if (!this.speechUnlocked && !SpeechSynthesisManager.userActivationMissing()) {
             this.speechUnlocked = true;
+            notifySpeechUnlocked();
         }
 
         // While locked, speak() would be refused (Chrome: 'not-allowed') or
@@ -937,6 +940,7 @@ class SpeechSynthesisManager {
         }
 
         this.speechUnlocked = true;
+        notifySpeechUnlocked();
 
         // Re-announce the latest held item if it expired from the queue.
         if (this._heldItem && this.speechQueue.isEmpty()) {
@@ -959,6 +963,7 @@ class SpeechSynthesisManager {
         this.speechUnlocked = false;
         this._primed = false;
         this._heldItem = item;
+        notifySpeechBlocked();
         this.speechQueue?.enqueue(item.text, item.priority);
         this._installUnlockListeners();
         this.safeLog('(SpeechSynthesisManager) Speech not allowed yet; waiting for a user gesture');
@@ -1297,6 +1302,10 @@ class SpeechSynthesisManager {
         this.stopVoiceRetryTimer();
         this.stopQueueTimer();
         this._removeUnlockListeners();
+        // Nothing is left to announce, so the "tap to enable" hint must go.
+        if (this._heldItem) {
+            notifySpeechUnlocked();
+        }
         this._heldItem = null;
 
         // Cancel any ongoing speech

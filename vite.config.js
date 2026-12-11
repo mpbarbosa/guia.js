@@ -5,6 +5,8 @@ import { resolve, dirname } from 'path';
 import { existsSync } from 'fs';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { readFile } from 'fs/promises';
 import { siblingDir } from './jest.siblings.js';
 
 // Filesystem path of this repository. fileURLToPath (not new URL().pathname),
@@ -78,6 +80,43 @@ function resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc) {
   };
 }
 
+// Plugin (dev server only): serve maplibre-gl's worker file as it ships.
+//
+// MapLibreDisplayer passes `maplibre-gl/dist/maplibre-gl-worker.mjs?url` to
+// setWorkerUrl(). In a build that is a plain copied asset; in dev the URL is
+// /@fs/.../maplibre-gl-worker.mjs and Vite would transform it like app code.
+// The file contains a non-literal dynamic import(), so the transform prepends
+// `import { injectQuery } from "/@vite/client"`, and every map worker then
+// runs its own HMR client: one extra websocket per worker, and a
+// "ReferenceError: document is not defined" in the worker on each CSS
+// hot-update. Answering the request before Vite's transform middleware gives
+// dev the same untransformed worker production runs.
+function serveMaplibreWorkerUntransformed() {
+  const WORKER_SUFFIX = '/maplibre-gl/dist/maplibre-gl-worker.mjs';
+  return {
+    name: 'serve-maplibre-worker-untransformed',
+    apply: 'serve',
+    configureServer(server) {
+      const workerFile = createRequire(import.meta.url)
+        .resolve('maplibre-gl/dist/maplibre-gl-worker.mjs');
+      // Registered directly (not returned), so it runs before Vite's own middlewares.
+      // Only the bare URL the worker is started from: the app's own
+      // `...worker.mjs?url` import must still reach Vite, which answers it
+      // with `export default "<url>"`.
+      server.middlewares.use((req, res, next) => {
+        if (!(req.url ?? '').endsWith(WORKER_SUFFIX)) return next();
+        readFile(workerFile)
+          .then((body) => {
+            res.setHeader('Content-Type', 'text/javascript');
+            res.setHeader('Cache-Control', 'no-cache');
+            res.end(body);
+          })
+          .catch(next);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const envVars = loadEnv(mode, process.cwd(), '');
 
@@ -106,6 +145,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       resolveJsToTs(),
+      serveMaplibreWorkerUntransformed(),
       ...(existsSync(paratySrc) && existsSync(paratyChangeDetectionSrc)
         ? [resolveParatyGeoservicesCDN(paratySrc, paratyChangeDetectionSrc)]
         : []),

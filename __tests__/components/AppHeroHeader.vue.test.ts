@@ -20,6 +20,14 @@ describe('AppHeroHeader.vue', () => {
     expect(container.classes()).toEqual(expect.arrayContaining(['text-center', 'space-y-6', 'shrink-0']));
   });
 
+  it('is hidden on phones and shown from md up, staying in the DOM', () => {
+    const container = wrapper.get('div.hero-header');
+    expect(container.classes()).toEqual(expect.arrayContaining(['hidden', 'md:block']));
+    // Legacy displayers write to these by id, so they must still be rendered.
+    expect(wrapper.find('#header-location-text').exists()).toBe(true);
+    expect(wrapper.find('#hero-regiao-metropolitana').exists()).toBe(true);
+  });
+
   it('renders the main heading as a pill badge', () => {
     const h1 = wrapper.get('h1');
     expect(h1.text()).toBe('Onde estou?');

@@ -7,14 +7,14 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
 </script>
 
 <template>
-  <section class="location-highlights grid gap-6 md:grid-cols-3" aria-label="Destaques de localização">
+  <section class="location-highlights grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-6" aria-label="Destaques de localização">
     <div
       class="highlight-card glass-card relative p-6"
       role="region"
       aria-labelledby="municipio-label"
     >
       <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">1</span>
-      <div class="icon-tile bg-gradient-to-br from-violet-500 to-violet-700 mb-5" aria-hidden="true">
+      <div class="icon-tile hidden md:flex bg-gradient-to-br from-violet-500 to-violet-700 mb-5" aria-hidden="true">
         <i class="bi bi-buildings text-2xl leading-none"></i>
       </div>
       <span id="municipio-label" class="text-xs font-black text-outline uppercase tracking-widest">Município</span>
@@ -36,7 +36,7 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
       aria-labelledby="bairro-label"
     >
       <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">2</span>
-      <div class="icon-tile bg-gradient-to-br from-cyan-500 to-cyan-700 mb-5" aria-hidden="true">
+      <div class="icon-tile hidden md:flex bg-gradient-to-br from-cyan-500 to-cyan-700 mb-5" aria-hidden="true">
         <i class="bi bi-signpost-split text-2xl leading-none"></i>
       </div>
       <span id="bairro-label" class="text-xs font-black text-outline uppercase tracking-widest">{{ bairroLabel }}</span>
@@ -53,7 +53,7 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
       aria-labelledby="logradouro-label"
     >
       <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">3</span>
-      <div class="icon-tile bg-gradient-to-br from-orange-500 to-orange-700 mb-5" aria-hidden="true">
+      <div class="icon-tile hidden md:flex bg-gradient-to-br from-orange-500 to-orange-700 mb-5" aria-hidden="true">
         <i class="bi bi-geo-alt text-2xl leading-none"></i>
       </div>
       <span id="logradouro-label" class="text-xs font-black text-outline uppercase tracking-widest">Logradouro</span>

@@ -30,7 +30,7 @@ watch(
         class="relative"
         :class="isFullBleed
           ? 'h-full'
-          : 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-16'"
+          : 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-10 lg:py-16'"
       >
         <RouterView />
       </main>

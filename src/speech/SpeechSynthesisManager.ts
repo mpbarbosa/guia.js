@@ -150,6 +150,19 @@ class SpeechSynthesisManager {
     rate: number;
     pitch: number;
     queueTimer: string | null;
+    /**
+     * Whether the browser lets this page speak. Mobile browsers (iOS Safari,
+     * Chrome Android) refuse `speechSynthesis.speak()` until the page has had a
+     * user gesture, and iOS additionally wants the first `speak()` to happen
+     * inside one. While false, announcements stay queued instead of being lost.
+     */
+    speechUnlocked: boolean;
+    private _primed: boolean;
+    private _heldItem: { text: string; priority: number } | null;
+    private _unlockListener: ((event: Event) => void) | null;
+
+    /** Events that carry user activation and run synchronously inside the gesture. */
+    static readonly UNLOCK_EVENTS: readonly string[] = Object.freeze(['click', 'touchend', 'keydown']);
 
     /**
      * Creates a new SpeechSynthesisManager instance.
@@ -234,7 +247,14 @@ class SpeechSynthesisManager {
         this.voiceRetryAttempts = 0;         // Counter for retry attempts (deprecated)
         this.maxVoiceRetryAttempts = SPEECH_CONFIG.maxVoiceRetryAttempts;
         this.voiceRetryInterval = SPEECH_CONFIG.voiceRetryInterval;
-        
+
+        // Mobile autoplay rule: speech is locked until the page sees a user gesture.
+        this.speechUnlocked = !SpeechSynthesisManager.userActivationMissing();
+        this._primed = false;
+        this._heldItem = null;
+        this._unlockListener = null;
+        this._installUnlockListeners();
+
         // Begin voice loading process using new VoiceLoader
         this.loadVoices();
         
@@ -731,6 +751,12 @@ class SpeechSynthesisManager {
         this.speechQueue.enqueue(text.trim(), priority);
         this.safeLog(`(SpeechSynthesisManager) Text added to queue (size: ${this.speechQueue.size()})`);
 
+        // Remember the latest announcement made while speech is locked: queue
+        // items expire after 30 s, and the user may tap later than that.
+        if (!this.speechUnlocked) {
+            this._heldItem = { text: text.trim(), priority };
+        }
+
         // STEP 3: Conditional Processing Initiation - Intelligent queue processing
         if (!this.isCurrentlySpeaking) {
             this.safeLog('(SpeechSynthesisManager) Starting queue processing');
@@ -767,6 +793,18 @@ class SpeechSynthesisManager {
      * @author Marcelo Pereira Barbosa
      */
     processQueue() {
+        // The browser may have recorded a gesture we did not listen for.
+        if (!this.speechUnlocked && !SpeechSynthesisManager.userActivationMissing()) {
+            this.speechUnlocked = true;
+        }
+
+        // While locked, speak() would be refused (Chrome: 'not-allowed') or
+        // silently dropped (iOS), so keep items queued until unlock().
+        if (!this.speechUnlocked) {
+            this.safeLog('(SpeechSynthesisManager) Speech locked until a user gesture; keeping queue');
+            return;
+        }
+
         // Pure helper function that encapsulates queue retrieval logic with guard clauses
         const getNextSpeechItem = () => {
             // Early return if processing is not possible
@@ -815,7 +853,14 @@ class SpeechSynthesisManager {
         utterance.onerror = (event) => {
             this.safeWarn(`(SpeechSynthesisManager) Speech error for "${item.text}":`, event.error);
             this.isCurrentlySpeaking = false;
-            
+
+            // The browser wants a user gesture first: keep the item and wait
+            // for the next tap instead of dropping it and draining the queue.
+            if (event.error === 'not-allowed') {
+                this._relock({ text: item.text, priority: item.priority });
+                return;
+            }
+
             // Continue processing queue even after errors to prevent queue stalling
             if (!this.speechQueue.isEmpty()) {
                 this.safeLog('(SpeechSynthesisManager) Continuing queue processing after error');
@@ -836,6 +881,115 @@ class SpeechSynthesisManager {
                 timerManager.setTimeout(() => this.processQueue(), 10, 'speech-queue-catch-recovery');
             }
         }
+    }
+
+    /**
+     * Reports whether the browser says this page has never had a user gesture.
+     * Returns false when the User Activation API is unavailable, so browsers
+     * without it keep the old behaviour (speak immediately).
+     *
+     * @returns {boolean} True when speech would be refused for lack of a gesture
+     */
+    static userActivationMissing(): boolean {
+        if (typeof navigator === 'undefined') {
+            return false;
+        }
+        const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+        return !!activation && activation.hasBeenActive === false;
+    }
+
+    /**
+     * Unlocks speech from inside a user gesture (tap, click or key press).
+     *
+     * Speaks a silent utterance so iOS Safari treats speech as user-initiated,
+     * recovers an utterance the browser silently dropped while locked, then
+     * releases what was queued while speech was locked. Installed automatically
+     * on the document; safe to call from any gesture handler and more than once.
+     *
+     * @returns {boolean} True if speech is now unlocked
+     */
+    unlock(): boolean {
+        if (!this.synth || !this.speechQueue) {
+            return false;
+        }
+
+        if (!this._primed) {
+            try {
+                // iOS fires neither onend nor onerror for an utterance it
+                // refused, which would leave the queue stuck "speaking" forever.
+                if (this.isCurrentlySpeaking && !this.synth.speaking && !this.synth.pending) {
+                    this.synth.cancel();
+                    this.isCurrentlySpeaking = false;
+                }
+                const primer = new SpeechSynthesisUtterance(' ');
+                primer.volume = 0;
+                this.synth.speak(primer);
+                if (this.synth.paused) {
+                    this.synth.resume();
+                }
+            } catch (error) {
+                this.safeWarn('(SpeechSynthesisManager) Failed to unlock speech:', error);
+                return false;
+            }
+            this._primed = true;
+            this._removeUnlockListeners();
+            this.safeLog('(SpeechSynthesisManager) Speech unlocked by user gesture');
+        }
+
+        this.speechUnlocked = true;
+
+        // Re-announce the latest held item if it expired from the queue.
+        if (this._heldItem && this.speechQueue.isEmpty()) {
+            this.speechQueue.enqueue(this._heldItem.text, this._heldItem.priority);
+        }
+        this._heldItem = null;
+
+        this.processQueue();
+        return true;
+    }
+
+    /**
+     * Puts speech back in the locked state after the browser refused an
+     * utterance, keeping it for the next gesture.
+     *
+     * @private
+     * @param {{text: string, priority: number}} item - The refused item
+     */
+    private _relock(item: { text: string; priority: number }): void {
+        this.speechUnlocked = false;
+        this._primed = false;
+        this._heldItem = item;
+        this.speechQueue?.enqueue(item.text, item.priority);
+        this._installUnlockListeners();
+        this.safeLog('(SpeechSynthesisManager) Speech not allowed yet; waiting for a user gesture');
+    }
+
+    /**
+     * Listens on the document for the first gesture and calls unlock() inside it.
+     * @private
+     */
+    private _installUnlockListeners(): void {
+        if (this._unlockListener || typeof document === 'undefined' || typeof document.addEventListener !== 'function') {
+            return;
+        }
+        this._unlockListener = () => { this.unlock(); };
+        for (const type of SpeechSynthesisManager.UNLOCK_EVENTS) {
+            document.addEventListener(type, this._unlockListener, { capture: true, passive: true });
+        }
+    }
+
+    /**
+     * Removes the gesture listeners installed by _installUnlockListeners().
+     * @private
+     */
+    private _removeUnlockListeners(): void {
+        if (!this._unlockListener || typeof document === 'undefined') {
+            return;
+        }
+        for (const type of SpeechSynthesisManager.UNLOCK_EVENTS) {
+            document.removeEventListener(type, this._unlockListener, { capture: true });
+        }
+        this._unlockListener = null;
     }
 
     /**
@@ -1142,7 +1296,9 @@ class SpeechSynthesisManager {
         // Stop all timers to prevent leaks
         this.stopVoiceRetryTimer();
         this.stopQueueTimer();
-        
+        this._removeUnlockListeners();
+        this._heldItem = null;
+
         // Cancel any ongoing speech
         if (this.synth) {
             this.synth!.cancel();

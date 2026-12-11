@@ -2,7 +2,7 @@
 
 > Durable, high-signal guidance for Copilot-assisted changes in this repository. Prioritize stable architecture, documentation synchronization, and required validation. Link to authoritative docs for details.
 
-Current version: 0.28.21 (kept in sync by `check-version-consistency.sh`).
+Current version: 0.28.22 (kept in sync by `check-version-consistency.sh`).
 
 This file provides concise, project-specific guidance to help Copilot make high-quality, context-aware edits for `guia_js`, a tourist guide web application in this repository.
 

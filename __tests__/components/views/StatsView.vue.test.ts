@@ -37,13 +37,13 @@ describe('StatsView.vue', () => {
     const wrapper = mount(StatsView);
     const pills = wrapper.findAll('button');
 
-    expect(pills[0].classes()).toContain('bg-primary');
+    expect(pills[0].classes()).toContain('from-cyan-500');
 
     await pills[2].trigger('click');
 
-    expect(pills[2].classes()).toContain('bg-primary');
+    expect(pills[2].classes()).toContain('from-cyan-500');
     expect(pills[2].classes()).toContain('text-white');
-    expect(pills[0].classes()).not.toContain('bg-primary');
+    expect(pills[0].classes()).not.toContain('from-cyan-500');
   });
 
   test('renders fresh SIDRA population and density when available', () => {

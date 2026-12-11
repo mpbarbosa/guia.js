@@ -147,7 +147,7 @@ defineExpose({ isTracking, isInitialized, toggleTracking });
 </script>
 
 <template>
-  <div class="p-6 space-y-6 flex flex-col min-h-full bg-surface">
+  <div class="flex flex-col gap-12 lg:gap-16 min-h-full">
     <AppHeroHeader />
 
     <Onboarding

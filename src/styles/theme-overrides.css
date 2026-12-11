@@ -1,0 +1,133 @@
+/*
+ * Dark navy theme — legacy variable bridge.
+ *
+ * Loaded LAST in index.html. design-tokens.css and compat-tokens.css define
+ * :root custom properties whose names collide with the Tailwind @theme tokens
+ * in md3-theme.css (--color-primary, --color-surface, --color-error, …), and
+ * design-tokens.css swaps some of them again under prefers-color-scheme.
+ * Re-asserting them here keeps Tailwind utilities, legacy CSS and the
+ * --md-sys-color-* consumers on the same dark palette regardless of the
+ * user's colour-scheme preference.
+ */
+:root,
+:root:root {
+  color-scheme: dark;
+
+  /* Tailwind token names (collide with design-tokens.css) */
+  --color-primary: #a78bfa;
+  --color-primary-container: #7c3aed;
+  --color-secondary: #22d3ee;
+  --color-surface: #020617;
+  --color-surface-variant: rgb(255 255 255 / 0.08);
+  --color-surface-card: rgb(255 255 255 / 0.05);
+  --color-on-surface: #f8fafc;
+  --color-on-surface-variant: #cbd5e1;
+  --color-on-primary: #0f172a;
+  --color-error: #f87171;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+
+  /* Legacy design-tokens.css names */
+  --color-primary-hover: #8b5cf6;
+  --color-primary-light: rgb(139 92 246 / 0.2);
+  --color-primary-dark: #6d28d9;
+  --color-secondary-hover: #06b6d4;
+  --color-secondary-light: rgb(6 182 212 / 0.15);
+  --color-success-light: rgb(52 211 153 / 0.15);
+  --color-warning-light: rgb(251 191 36 / 0.15);
+  --color-error-light: rgb(248 113 113 / 0.15);
+
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-tertiary: #94a3b8;
+  --color-text-muted: #94a3b8;
+  --color-text-disabled: #64748b;
+
+  --color-surface-elevated: #0f172a;
+
+  --color-border: rgb(255 255 255 / 0.1);
+  --color-border-light: rgb(255 255 255 / 0.06);
+  --color-border-dark: rgb(255 255 255 / 0.18);
+
+  /* Material 3 system colours used by legacy component CSS */
+  --md-sys-color-primary: #a78bfa;
+  --md-sys-color-primary-hover: #c4b5fd;
+  --md-sys-color-on-primary: #0f172a;
+  --md-sys-color-primary-container: rgb(139 92 246 / 0.2);
+  --md-sys-color-on-primary-container: #ede9fe;
+  --md-sys-color-secondary: #22d3ee;
+  --md-sys-color-on-secondary: #0f172a;
+  --md-sys-color-secondary-container: rgb(6 182 212 / 0.15);
+  --md-sys-color-tertiary-container: rgb(249 115 22 / 0.15);
+  --md-sys-color-on-tertiary-container: #fed7aa;
+  --md-sys-color-surface: #0f172a;
+  --md-sys-color-on-surface: #f8fafc;
+  --md-sys-color-surface-variant: rgb(255 255 255 / 0.08);
+  --md-sys-color-on-surface-variant: #cbd5e1;
+  --md-sys-color-outline: #94a3b8;
+  --md-sys-color-outline-variant: rgb(255 255 255 / 0.1);
+  --md-sys-color-error: #f87171;
+  --md-sys-color-on-error: #0f172a;
+  --md-sys-color-error-container: rgb(248 113 113 / 0.12);
+  --md-sys-color-on-error-container: #fecaca;
+}
+
+/* Legacy onboarding card → glass card */
+#app .onboarding-card {
+  margin: 0;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1.5rem;
+  box-shadow: none;
+  color: #f8fafc;
+}
+
+#app .onboarding-card .onboarding-cta {
+  background-image: linear-gradient(to right, #f97316, #ea580c);
+  color: #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 10px 15px -3px rgb(249 115 22 / 0.3);
+}
+
+/* Monitor textarea and other legacy inputs on dark */
+#app textarea,
+#app input[type="text"],
+#app input[type="number"] {
+  color-scheme: dark;
+}
+
+/*
+ * Legacy bare-element rules (typography.css: h1–h6/p sizes and margins;
+ * accessibility-compliance.css: underlined, primary/visited-coloured links)
+ * are unlayered, so they beat every Tailwind utility (which live in
+ * @layer utilities) — that is why older components needed `!` prefixes.
+ * Inside the Vue shell, roll those properties back to the layered cascade
+ * (Tailwind preflight + utilities). :where() keeps specificity equal to the
+ * legacy element selectors, so legacy *class* rules still win.
+ */
+:where(#app) a,
+:where(#app) a:visited {
+  color: revert-layer;
+  text-decoration: revert-layer;
+}
+
+:where(#app) :is(h1, h2, h3, h4, h5, h6, p) {
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  line-height: revert-layer;
+  margin: revert-layer;
+}
+
+/*
+ * touch-device-fixes.css pads every a/button by 12px 24px (and nav links by an
+ * extra margin) on coarse pointers, which overflows the 7-tab bottom nav and
+ * distorts pill buttons. Keep its 48px minimum target size, but let the
+ * components' own padding/margin utilities apply. :is(nav a, …) matches the
+ * legacy `nav a` specificity.
+ */
+@media (pointer: coarse) {
+  :where(#app) :is(nav a, nav button, a, button) {
+    padding: revert-layer;
+    margin: revert-layer;
+  }
+}

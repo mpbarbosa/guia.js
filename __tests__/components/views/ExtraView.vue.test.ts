@@ -18,7 +18,7 @@ describe('ExtraView.vue', () => {
     const wrapper = mountExtraView();
     const section = wrapper.get('section');
 
-    expect(section.classes()).toEqual(expect.arrayContaining(['p-6', 'bg-surface', 'min-h-full', 'space-y-6']));
+    expect(section.classes()).toEqual(expect.arrayContaining(['min-h-full', 'space-y-10']));
   });
 
   it('renders the header copy', () => {

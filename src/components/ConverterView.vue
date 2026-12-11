@@ -9,6 +9,7 @@
  * @since 0.12.12-alpha
  */
 import { ref, computed } from 'vue';
+import SectionHeader from './SectionHeader.vue';
 import { escapeHtml } from '../utils/html-sanitizer.js';
 import { determineLocationType, formatLocationValue } from '../address-parser.js';
 import { env } from '../config/environment.js';
@@ -185,40 +186,41 @@ defineExpose({
 </script>
 
 <template>
-  <div class="min-h-full bg-surface-variant/30 relative">
-    <!-- Map-style header -->
-    <div class="h-48 bg-surface-variant overflow-hidden relative shrink-0">
+  <div class="min-h-full grid gap-10 lg:grid-cols-2 lg:items-start">
+    <!-- Illustration (right column on desktop) -->
+    <div class="relative h-56 lg:h-[34rem] rounded-3xl overflow-hidden border border-outline-variant shrink-0 lg:order-2 lg:sticky lg:top-8">
       <img
-        src="https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?q=80&w=600&auto=format&fit=crop"
+        src="https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?q=80&w=1200&auto=format&fit=crop"
         alt="Mapa"
-        class="w-full h-full object-cover grayscale opacity-50"
+        class="w-full h-full object-cover grayscale opacity-60"
       />
-      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-surface"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-transparent"></div>
     </div>
 
-    <!-- Bottom sheet -->
-    <div class="bg-white rounded-3xl -mt-10 p-8 space-y-8 min-h-[calc(100%-8rem)] shadow-sm border border-outline-variant">
-      <div class="w-12 h-1.5 bg-outline-variant rounded-full mx-auto"></div>
-
-      <header>
-        <h2 class="text-3xl font-bold text-indigo-950 tracking-tight">Conversor de Rotas</h2>
-        <p class="text-on-surface-variant font-medium mt-1">Converta coordenadas em endereços reais.</p>
-      </header>
+    <!-- Converter panel -->
+    <div class="space-y-8 lg:order-1">
+      <SectionHeader
+        align="left"
+        badge="Geocodificação reversa"
+        title="Conversor de"
+        highlight="Rotas"
+        subtitle="Converta coordenadas em endereços reais."
+      />
 
       <!-- Result highlight cards -->
       <div v-if="municipioValue !== '—'" class="grid grid-cols-2 gap-3">
-        <div class="bg-white border border-outline-variant p-6 rounded-2xl shadow-sm">
+        <div class="glass-card p-6">
           <span class="text-[10px] font-black text-outline uppercase tracking-widest">Município</span>
-          <p class="text-base font-bold text-indigo-950 mt-1" aria-live="polite">{{ municipioValue }}</p>
+          <p class="text-base font-bold text-on-surface mt-1" aria-live="polite">{{ municipioValue }}</p>
         </div>
-        <div class="bg-white border border-outline-variant p-6 rounded-2xl shadow-sm">
+        <div class="glass-card p-6">
           <span class="text-[10px] font-black text-outline uppercase tracking-widest">{{ locationTypeLabel }}</span>
-          <p class="text-base font-bold text-indigo-950 mt-1" aria-live="polite">{{ locationTypeValue }}</p>
+          <p class="text-base font-bold text-on-surface mt-1" aria-live="polite">{{ locationTypeValue }}</p>
         </div>
       </div>
 
       <!-- Coordinate form -->
-      <form novalidate class="space-y-4" @submit.prevent="fetchAddress">
+      <form novalidate class="glass-card p-6 space-y-4" @submit.prevent="fetchAddress">
         <!-- Latitude -->
         <div class="relative">
           <div class="absolute left-6 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full border-2 border-outline shrink-0"></div>
@@ -232,7 +234,7 @@ defineExpose({
             min="-90"
             max="90"
             placeholder="Latitude (ex: -23.5505)"
-            class="w-full pl-14 pr-6 py-5 bg-surface border rounded-2xl font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
+            class="w-full pl-14 pr-6 py-5 bg-white/5 border rounded-2xl font-bold text-on-surface placeholder:text-outline placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
             :class="latInvalid ? 'border-error' : 'border-outline-variant'"
             aria-describedby="latitude-error"
             aria-required="true"
@@ -264,7 +266,7 @@ defineExpose({
             min="-180"
             max="180"
             placeholder="Longitude (ex: -46.6333)"
-            class="w-full pl-14 pr-6 py-5 bg-surface border rounded-2xl font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
+            class="w-full pl-14 pr-6 py-5 bg-white/5 border rounded-2xl font-bold text-on-surface placeholder:text-outline placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"
             :class="lonInvalid ? 'border-error' : 'border-outline-variant'"
             aria-describedby="longitude-error"
             aria-required="true"
@@ -285,7 +287,7 @@ defineExpose({
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-primary text-white py-4 rounded-2xl font-bold text-xl shadow-lg flex items-center justify-center gap-3 transition-transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn-cta w-full !py-4 text-lg"
           aria-label="Obter endereço a partir das coordenadas"
         >
           <span v-if="loading" class="flex items-center gap-3">
@@ -302,7 +304,7 @@ defineExpose({
       <!-- Results card -->
       <div
         v-if="resultHtml || loading"
-        class="bg-white border border-outline-variant p-6 rounded-2xl shadow-sm space-y-3"
+        class="glass-card p-6 space-y-3"
         role="region"
         aria-live="polite"
         aria-label="Resultados da conversão"
@@ -319,7 +321,7 @@ defineExpose({
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="text-sm text-on-surface-variant leading-relaxed font-medium result-content" v-html="resultHtml" />
           <div v-if="!resultIsError" class="pt-2">
-            <span class="bg-indigo-200 text-primary px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">Encontrado</span>
+            <span class="bg-success/15 text-success px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">Encontrado</span>
           </div>
         </template>
       </div>

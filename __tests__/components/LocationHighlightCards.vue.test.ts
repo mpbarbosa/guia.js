@@ -40,7 +40,7 @@ describe('LocationHighlightCards.vue', () => {
   it('renders the section with correct classes and aria-label', () => {
     const section = wrapper.get('section.location-highlights');
     expect(section.exists()).toBe(true);
-    expect(section.classes()).toContain('space-y-4');
+    expect(section.classes()).toEqual(expect.arrayContaining(['grid', 'md:grid-cols-3']));
     expect(section.attributes('aria-label')).toBe('Destaques de localização');
   });
 
@@ -77,7 +77,7 @@ describe('LocationHighlightCards.vue', () => {
     expect(municipioValue.text()).toBe('—');
     expect(municipioValue.classes()).toContain('!text-xl');
     expect(municipioValue.classes()).toContain('!font-bold');
-    expect(municipioValue.classes()).toContain('text-indigo-950');
+    expect(municipioValue.classes()).toContain('text-on-surface');
     expect(municipioValue.classes()).toContain('!mt-1');
     expect(municipioValue.classes()).toContain('!mb-0');
     expect(municipioValue.attributes('aria-live')).toBe('polite');
@@ -96,7 +96,7 @@ describe('LocationHighlightCards.vue', () => {
     expect(bairroValue.text()).toBe('—');
     expect(bairroValue.classes()).toContain('!text-xl');
     expect(bairroValue.classes()).toContain('!font-bold');
-    expect(bairroValue.classes()).toContain('text-indigo-950');
+    expect(bairroValue.classes()).toContain('text-on-surface');
     expect(bairroValue.classes()).toContain('!mt-1');
     expect(bairroValue.classes()).toContain('!mb-0');
     expect(bairroValue.attributes('aria-live')).toBe('polite');
@@ -128,7 +128,7 @@ describe('LocationHighlightCards.vue', () => {
     expect(logradouroValue.text()).toBe('—');
     expect(logradouroValue.classes()).toContain('!text-xl');
     expect(logradouroValue.classes()).toContain('!font-bold');
-    expect(logradouroValue.classes()).toContain('text-indigo-950');
+    expect(logradouroValue.classes()).toContain('text-on-surface');
     expect(logradouroValue.classes()).toContain('!mt-1');
     expect(logradouroValue.classes()).toContain('!mb-0');
     expect(logradouroValue.attributes('aria-live')).toBe('polite');

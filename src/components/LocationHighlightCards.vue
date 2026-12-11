@@ -7,12 +7,16 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
 </script>
 
 <template>
-  <section class="location-highlights space-y-4" aria-label="Destaques de localização">
+  <section class="location-highlights grid gap-6 md:grid-cols-3" aria-label="Destaques de localização">
     <div
-      class="highlight-card bg-white border border-outline-variant p-6 rounded-2xl shadow-sm"
+      class="highlight-card glass-card relative p-6"
       role="region"
       aria-labelledby="municipio-label"
     >
+      <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">1</span>
+      <div class="icon-tile bg-gradient-to-br from-violet-500 to-violet-700 mb-5" aria-hidden="true">
+        <i class="bi bi-buildings text-2xl leading-none"></i>
+      </div>
       <span id="municipio-label" class="text-xs font-black text-outline uppercase tracking-widest">Município</span>
       <div
         id="regiao-metropolitana-value"
@@ -21,33 +25,41 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
       >{{ regiaoMetropolitana ?? '' }}</div>
       <p
         id="municipio-value"
-        class="!text-xl !font-bold text-indigo-950 !mt-1 !mb-0 uppercase !leading-tight"
+        class="!text-xl !font-bold text-on-surface !mt-1 !mb-0 uppercase !leading-tight"
         aria-live="polite"
       >{{ municipio }}</p>
     </div>
 
     <div
-      class="highlight-card bg-white border border-outline-variant p-6 rounded-2xl shadow-sm"
+      class="highlight-card glass-card relative p-6"
       role="region"
       aria-labelledby="bairro-label"
     >
+      <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">2</span>
+      <div class="icon-tile bg-gradient-to-br from-cyan-500 to-cyan-700 mb-5" aria-hidden="true">
+        <i class="bi bi-signpost-split text-2xl leading-none"></i>
+      </div>
       <span id="bairro-label" class="text-xs font-black text-outline uppercase tracking-widest">{{ bairroLabel }}</span>
       <p
         id="bairro-value"
-        class="!text-xl !font-bold text-indigo-950 !mt-1 !mb-0 uppercase !leading-tight"
+        class="!text-xl !font-bold text-on-surface !mt-1 !mb-0 uppercase !leading-tight"
         aria-live="polite"
       >{{ bairro }}</p>
     </div>
 
     <div
-      class="highlight-card bg-white border border-outline-variant p-6 rounded-2xl shadow-sm"
+      class="highlight-card glass-card relative p-6"
       role="region"
       aria-labelledby="logradouro-label"
     >
+      <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">3</span>
+      <div class="icon-tile bg-gradient-to-br from-orange-500 to-orange-700 mb-5" aria-hidden="true">
+        <i class="bi bi-geo-alt text-2xl leading-none"></i>
+      </div>
       <span id="logradouro-label" class="text-xs font-black text-outline uppercase tracking-widest">Logradouro</span>
       <p
         id="logradouro-value"
-        class="!text-xl !font-bold text-indigo-950 !mt-1 !mb-0 uppercase !leading-tight"
+        class="!text-xl !font-bold text-on-surface !mt-1 !mb-0 uppercase !leading-tight"
         aria-live="polite"
       >{{ logradouro }}</p>
     </div>

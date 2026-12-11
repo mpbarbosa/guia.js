@@ -3,18 +3,29 @@ defineOptions({ name: 'AppHeroHeader' });
 </script>
 
 <template>
-  <div class="bg-gradient-to-br from-primary to-indigo-800 rounded-3xl p-6 text-white shadow-xl shrink-0">
-    <h1 class="!text-xs !font-bold !m-0 uppercase tracking-[0.2em] opacity-80">Onde estou?</h1>
-    <p id="hero-regiao-metropolitana" class="!text-xs !m-0 !mt-1 opacity-70" aria-live="polite"></p>
-    <div class="flex items-center gap-3 mt-4">
-      <i class="bi bi-cursor-fill text-[2rem] shrink-0" aria-hidden="true"></i>
+  <div class="hero-header text-center space-y-6 shrink-0">
+    <h1 class="pill-badge !m-0">
+      <span class="w-1.5 h-1.5 rounded-full bg-violet-400" aria-hidden="true"></span>
+      Onde estou?
+    </h1>
+    <div class="flex items-center justify-center gap-4">
+      <i class="bi bi-cursor-fill text-[2rem] sm:text-[2.5rem] shrink-0 text-cyan-400" aria-hidden="true"></i>
       <h2
         id="header-location-text"
-        class="!text-2xl !font-bold !m-0"
+        class="gradient-text !text-4xl sm:!text-5xl lg:!text-6xl !font-bold !m-0 !leading-tight tracking-tight"
         aria-live="polite"
         data-pending="true"
       >— · —</h2>
     </div>
+    <p
+      id="hero-regiao-metropolitana"
+      class="!text-base sm:!text-lg !m-0 text-on-surface-variant"
+      aria-live="polite"
+    ></p>
+    <p class="hero-lead mx-auto max-w-2xl text-base sm:text-lg text-on-surface-variant/80 leading-relaxed">
+      Município, bairro e rua em tempo real, com endereço padronizado e dados do IBGE sobre o lugar
+      onde você está.
+    </p>
   </div>
 </template>
 

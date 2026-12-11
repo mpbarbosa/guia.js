@@ -4,7 +4,7 @@
 
 Last Updated: 2026-05-28
 Status: Active
-version: 0.28.22
+version: 0.28.23
 
 ---
 

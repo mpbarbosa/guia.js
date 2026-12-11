@@ -26,7 +26,7 @@ A single-page web application (SPA) for tourist guidance, built on top of the [g
 - Address-based navigation
 - Brazilian location information
 - Interactive SPA routing
-- Mobile-responsive interface
+- Responsive interface (wide desktop layout, bottom navigation on phones)
 
 **Repository**: [github.com/mpbarbosa/guia.js](https://github.com/mpbarbosa/guia.js) — Guia Turístico web application (formerly `guia_turistico`).
 
@@ -38,8 +38,8 @@ A single-page web application (SPA) for tourist guidance, built on top of the [g
 - 🇧🇷 **Brazilian Focus** - Specialized support for Brazilian locations via IBGE integration
 - 📊 **IBGE SIDRA Integration** - Population statistics and demographic data display (v0.28.10+)
 - 💾 **Offline-First Foundation** - Restores the latest saved location/address snapshot and reuses cached municipality statistics when the network is unavailable
-- 📱 **Mobile-First Design** - Responsive interface optimized for mobile devices
-- 🎨 **Material Design 3** - Modern UI following Material Design guidelines
+- 📱 **Responsive Layout** - Full-width desktop layout (max 1280px) with a top navigation bar; below 1024px the 7-tab bottom navigation takes over
+- 🎨 **Dark Glass Theme** - Dark navy UI built on Tailwind v4 tokens (MD3 role names): translucent glass cards, pill badges, gradient headings and orange call-to-action buttons
 - ♿ **Accessibility** - WCAG 2.1 compliant with ARIA support
 - 🔧 **Coordinate Converter** - Secondary utility: convert coordinates to addresses
 - 🗺️ **Interactive Maps Tab** - Follows live GPS by default, supports temporary manual point inspection on map click, and offers an explicit return-to-GPS control

@@ -11,11 +11,11 @@ defineProps<{
 </script>
 
 <template>
-  <div class="bg-white border border-outline-variant p-6 rounded-3xl shadow-sm">
+  <div class="glass-card p-6 rounded-3xl shadow-sm">
     <!-- Header row: category icon + label + optional badge -->
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-3">
-        <div class="p-2 bg-indigo-50 text-primary rounded-xl">
+        <div class="p-2 bg-primary/15 text-primary rounded-xl">
           <i :class="['bi', icon, 'text-xl leading-none']" aria-hidden="true"></i>
         </div>
         <span class="text-xs font-black uppercase tracking-widest text-outline">{{ category }}</span>
@@ -23,7 +23,7 @@ defineProps<{
       <slot name="badge" />
     </div>
 
-    <h4 class="text-2xl font-bold text-indigo-950">{{ title }}</h4>
+    <h4 class="text-2xl font-bold text-on-surface">{{ title }}</h4>
 
     <!-- Loading skeleton -->
     <div v-if="loading" class="mt-2 space-y-2">

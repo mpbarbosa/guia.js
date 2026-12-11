@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SectionHeader from '../SectionHeader.vue';
 import { ref, computed } from 'vue';
 import StatCard from '../StatCard.vue';
 import { useIBGECityStats } from '../../composables/useIBGECityStats.js';
@@ -57,33 +58,32 @@ const visibleCategories = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 space-y-8 bg-surface min-h-full">
-    <!-- Header -->
-    <header>
-      <h2 class="text-3xl font-bold text-indigo-950 tracking-tight">Dados da Cidade</h2>
-      <p class="text-on-surface-variant font-medium mt-2 leading-relaxed">
-        Estatísticas IBGE e indicadores municipais para crescimento urbano sustentável.
-      </p>
-    </header>
+  <div class="space-y-10 min-h-full">
+    <SectionHeader
+      badge="Estatísticas IBGE"
+      title="Dados da"
+      highlight="Cidade"
+      subtitle="Estatísticas IBGE e indicadores municipais para crescimento urbano sustentável."
+    />
 
     <!-- Error state -->
     <div
       v-if="error"
-      class="bg-red-50 border border-red-200 text-red-700 rounded-3xl p-6 text-sm font-medium"
+      class="bg-error-container border border-error/30 text-error rounded-3xl p-6 text-sm font-medium"
     >
       <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
       {{ error }}
     </div>
 
     <!-- Category filter pills -->
-    <div class="flex gap-2 overflow-x-auto no-scrollbar">
+    <div class="flex gap-2 overflow-x-auto no-scrollbar sm:justify-center">
       <button
         v-for="cat in categories"
         :key="cat"
         class="whitespace-nowrap px-5 py-2.5 rounded-full text-xs font-bold transition-all"
         :class="activeCategory === cat
-          ? 'bg-primary text-white shadow-lg'
-          : 'bg-surface-variant text-on-surface-variant'"
+          ? 'bg-gradient-to-r from-cyan-500 to-cyan-600 text-white shadow-lg shadow-cyan-500/20'
+          : 'bg-surface-variant text-on-surface-variant border border-outline-variant hover:text-on-surface'"
         @click="activeCategory = cat"
       >
         {{ cat }}
@@ -91,10 +91,10 @@ const visibleCategories = computed(() => {
     </div>
 
     <!-- City label -->
-    <p class="text-sm font-semibold text-outline -mt-4">{{ cityLabel }}</p>
+    <p class="text-sm font-semibold text-outline -mt-6 sm:text-center">{{ cityLabel }}</p>
 
     <!-- Stat cards -->
-    <div class="space-y-4">
+    <div class="grid gap-6 md:grid-cols-2">
       <!-- Population card -->
       <StatCard
         v-if="visibleCategories.population"
@@ -107,20 +107,20 @@ const visibleCategories = computed(() => {
         <template #badge>
           <span
             v-if="showPopulationYear"
-            class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-current/10 text-primary bg-indigo-50"
+            class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-current/10 text-primary bg-primary/15"
           >
             {{ populationYear }}
           </span>
         </template>
         <template #value>
           <div v-if="populationUnavailable" class="space-y-2">
-            <p class="text-lg font-black text-indigo-900">Estimativa indisponível no momento</p>
+            <p class="text-lg font-black text-on-surface">Estimativa indisponível no momento</p>
             <p class="text-sm text-on-surface-variant font-medium">
               O valor atual da população deste município não pôde ser confirmado pela API SIDRA.
             </p>
           </div>
           <div v-else class="flex items-baseline gap-3">
-            <p class="text-3xl font-black text-indigo-900">{{ populationFormatted }}</p>
+            <p class="text-3xl font-black text-on-surface">{{ populationFormatted }}</p>
             <span class="text-xs font-bold text-outline uppercase">habitantes</span>
           </div>
         </template>
@@ -138,15 +138,15 @@ const visibleCategories = computed(() => {
         <template #value>
           <div class="space-y-1">
             <div class="flex items-baseline gap-3">
-              <p class="text-3xl font-black text-indigo-900">{{ areaFormatted }}</p>
+              <p class="text-3xl font-black text-on-surface">{{ areaFormatted }}</p>
               <span class="text-xs font-bold text-outline uppercase">km²</span>
             </div>
             <p class="text-sm text-on-surface-variant font-medium">
               <template v-if="densityUnavailable">
-                Densidade: <strong class="text-indigo-900">indisponível</strong> sem estimativa SIDRA atual
+                Densidade: <strong class="text-on-surface">indisponível</strong> sem estimativa SIDRA atual
               </template>
               <template v-else>
-                Densidade: <strong class="text-indigo-900">{{ densityFormatted }}</strong> hab/km²
+                Densidade: <strong class="text-on-surface">{{ densityFormatted }}</strong> hab/km²
               </template>
             </p>
           </div>
@@ -155,7 +155,7 @@ const visibleCategories = computed(() => {
     </div>
 
     <!-- IBGE reference card -->
-    <div class="bg-indigo-950 rounded-3xl p-6 text-white space-y-4 shadow-2xl">
+    <div class="rounded-3xl p-6 sm:p-8 text-white space-y-4 border border-outline-variant bg-gradient-to-br from-violet-600/25 via-surface-raised to-cyan-600/20">
       <div class="flex items-start gap-4">
         <div class="p-3 bg-white/10 rounded-2xl shrink-0">
           <i class="bi bi-bar-chart-line text-2xl leading-none" aria-hidden="true"></i>

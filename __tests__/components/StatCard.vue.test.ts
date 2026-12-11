@@ -89,7 +89,7 @@ describe('StatCard.vue', () => {
 
   it('applies correct classes to root and header elements', () => {
     const wrapper: VueWrapper = mount(StatCard, { props: baseProps });
-    const root = wrapper.get('div.bg-white');
+    const root = wrapper.get('div.glass-card');
     expect(root.classes()).toContain('rounded-3xl');
     expect(root.classes()).toContain('shadow-sm');
     const header = wrapper.get('.flex.items-center.justify-between.mb-4');

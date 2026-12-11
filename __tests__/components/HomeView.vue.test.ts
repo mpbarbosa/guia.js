@@ -21,7 +21,7 @@ jest.mock('../../src/views/home.js', () => {
 describe('HomeView.vue', () => {
   test('renders the home view shell', () => {
     const wrapper = mount(HomeView);
-    expect(wrapper.find('.bg-surface').exists()).toBe(true);
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['flex', 'flex-col', 'min-h-full']));
   });
 
   test('exposes isTracking as false initially', () => {

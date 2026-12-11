@@ -1,6 +1,6 @@
 {
   "name": "guia_js",
-  "version": "0.28.20",
+  "version": "0.28.21",
   "private": true,
   "description": "Tourist guide web application built on top of guia.js library",
   "type": "module",

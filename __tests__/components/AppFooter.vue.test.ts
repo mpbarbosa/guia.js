@@ -21,17 +21,43 @@ describe('AppFooter.vue', () => {
     expect(wrapper.get('a[href="#/map"]').attributes('target')).toBeUndefined();
   });
 
-  test('adopts the legacy footer (version badge) into the bottom bar', () => {
+  function addLegacyFooter(): { legacy: HTMLElement; after: HTMLElement } {
     const legacy = document.createElement('footer');
     legacy.className = 'app-footer';
+    legacy.setAttribute('role', 'contentinfo');
     legacy.innerHTML = '<div class="app-version">v1</div>';
-    document.body.appendChild(legacy);
+    const after = document.createElement('div');
+    after.id = 'after-footer';
+    document.body.append(legacy, after);
+    return { legacy, after };
+  }
+
+  test('adopts the legacy footer into the bottom bar without a nested landmark', () => {
+    const { legacy } = addLegacyFooter();
 
     const wrapper = mount(AppFooter, { attachTo: document.body });
     const slot = wrapper.get('[data-testid="legacy-footer-slot"]');
 
-    expect(slot.element.contains(legacy)).toBe(true);
     expect(legacy.parentElement).toBe(slot.element);
+    expect(legacy.getAttribute('role')).toBe('none');
+    // The adopted footer must not sit inside the Vue footer as a second contentinfo.
+    expect(wrapper.element.querySelector('[role="contentinfo"]')).toBeNull();
     wrapper.unmount();
+  });
+
+  test('restores the legacy footer to its original position and role on unmount', () => {
+    const { legacy, after } = addLegacyFooter();
+
+    const wrapper = mount(AppFooter, { attachTo: document.body });
+    wrapper.unmount();
+
+    expect(legacy.parentElement).toBe(document.body);
+    expect(legacy.nextElementSibling).toBe(after);
+    expect(legacy.getAttribute('role')).toBe('contentinfo');
+
+    // A later remount can adopt it again.
+    const again = mount(AppFooter, { attachTo: document.body });
+    expect(legacy.parentElement).toBe(again.get('[data-testid="legacy-footer-slot"]').element);
+    again.unmount();
   });
 });

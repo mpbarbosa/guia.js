@@ -5,9 +5,12 @@
  * The legacy `<footer class="app-footer">` in index.html (version badge with
  * build stamp, LBS provider indicator, version modal) is owned by app.ts and
  * version-display-manager. On mount it is moved — not cloned — into the
- * bottom bar so its listeners keep working and it becomes reachable.
+ * bottom bar so its listeners keep working and it becomes reachable. While
+ * adopted, its explicit role="contentinfo" is neutralised so it does not
+ * nest a second contentinfo landmark inside this footer. On unmount it is
+ * put back where it was, with its original role.
  */
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 defineOptions({ name: 'AppFooter' });
 
@@ -42,16 +45,43 @@ const columns = [
   },
 ] as const;
 
+interface AdoptedFooter {
+  el: HTMLElement;
+  parent: Node;
+  nextSibling: Node | null;
+  role: string | null;
+}
+
+let adopted: AdoptedFooter | null = null;
+
 onMounted(() => {
   const legacy = document.querySelector<HTMLElement>('body > footer.app-footer');
-  if (legacy && legacySlot.value) {
-    legacySlot.value.appendChild(legacy);
-  }
+  if (!legacy || !legacy.parentNode || !legacySlot.value) return;
+
+  adopted = {
+    el: legacy,
+    parent: legacy.parentNode,
+    nextSibling: legacy.nextSibling,
+    role: legacy.getAttribute('role'),
+  };
+  legacy.setAttribute('role', 'none');
+  legacySlot.value.appendChild(legacy);
+});
+
+onBeforeUnmount(() => {
+  if (!adopted) return;
+  const { el, parent, nextSibling, role } = adopted;
+  if (role === null) el.removeAttribute('role');
+  else el.setAttribute('role', role);
+  // nextSibling may itself have moved; fall back to appending.
+  if (nextSibling && nextSibling.parentNode === parent) parent.insertBefore(el, nextSibling);
+  else parent.appendChild(el);
+  adopted = null;
 });
 </script>
 
 <template>
-  <footer class="border-t border-outline-variant bg-surface mt-16" aria-label="Rodapé">
+  <footer class="border-t border-outline-variant bg-surface mt-16">
     <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
       <div class="grid gap-10 md:grid-cols-5">
         <!-- Brand -->

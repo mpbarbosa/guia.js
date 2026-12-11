@@ -27,6 +27,19 @@ describe('App.vue', () => {
     expect(wrapper.find('nav').exists()).toBe(true);
   });
 
+  test('renders the footer as a sibling of <main>, not inside it', async () => {
+    const router = makeTestRouter();
+    await router.push('/');
+    await router.isReady();
+    const wrapper = mount(App, { global: { plugins: [router] } });
+
+    const main = wrapper.get('main');
+    const footer = wrapper.get('footer');
+    expect(main.text()).toContain('Home');
+    expect(main.element.contains(footer.element)).toBe(false);
+    expect(footer.element.closest('main, article, aside, nav, section')).toBeNull();
+  });
+
   test('renders RouterView content for / route', async () => {
     const router = makeTestRouter();
     await router.push('/');

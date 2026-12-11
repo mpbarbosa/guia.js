@@ -12,6 +12,11 @@ guia_js currently uses Bootstrap 5.3 as its CSS framework, with 20+ custom CSS f
 - `vue-chartjs` + `chart.js` for data charts in Stats screen
 - TypeScript displayers in `src/html/` are preserved and kept as-is until their screen is Vueified; they write to IDs that Vue renders
 
+> **Superseded look (2026-12):** the light palette and phone-width shell described
+> in this plan were replaced by the dark glass layout — see
+> [Post-migration: dark glass layout](#post-migration--dark-glass-layout). The
+> phase history below is kept as a record of how the migration was done.
+
 **Prototype color palette (replaces current):**
 
 - `--color-primary: #004ac6`
@@ -224,6 +229,51 @@ guia_js currently uses Bootstrap 5.3 as its CSS framework, with 20+ custom CSS f
 - **Keep permanently:** `src/accessibility-compliance.css`, `src/reduced-motion.css`, `src/skip-link.css`, `src/transitions.css`
 
 **Gate:** `npm test` → `npm run build` → visual check all 5 screens → commit `feat: complete MD3 migration, remove legacy CSS` → push → deploy
+
+---
+
+## Post-migration — Dark glass layout
+
+Applied after the phases below, modelled on a dark "landing page" website
+template. Token *names* keep their MD3 roles, so existing utilities
+(`bg-surface`, `text-on-surface-variant`, `border-outline-variant`, …) pick up
+the new look without renaming.
+
+**Palette** (`src/styles/md3-theme.css` `@theme`):
+
+- Surfaces: `--color-surface: #020617` (page), `--color-surface-raised: #0f172a`
+  (bars), `--color-surface-card: rgb(255 255 255 / 0.05)` (glass)
+- Text: `--color-on-surface: #f8fafc`, `--color-on-surface-variant: #cbd5e1`,
+  `--color-outline: #94a3b8`; hairlines `--color-outline-variant: rgb(255 255 255 / 0.1)`
+- Accents: `--color-primary: #a78bfa` (violet, text/icons),
+  `--color-primary-container: #7c3aed` (filled, white text),
+  `--color-secondary: #22d3ee` (cyan), `--color-accent: #f97316` (orange CTA)
+
+**Utilities** (`@utility` in `md3-theme.css`): `glass-card`, `pill-badge`,
+`gradient-text`, `btn-cta`, `btn-ghost`, `icon-tile`.
+
+**Shell** (`src/App.vue`):
+
+- `AppBar` — sticky, `bg-surface-raised/95 backdrop-blur-xl`; gradient logo
+  tile; inline links to all 7 routes from `lg` (1024px) up; orange "Ver mapa"
+  CTA. Nav entries are shared with `BottomNav` via `components/navItems.ts`.
+- A scroll container holds `<main>` (content in a `max-w-7xl` container; the
+  `map` route is full-bleed `h-full`) and `AppFooter` as **siblings**, so the
+  footer keeps its page-level `contentinfo` landmark.
+- `BottomNav` — shown below `lg` only.
+- `AppFooter` — brand blurb and link columns; on mount it adopts the legacy
+  `<footer class="app-footer">` (version badge, LBS indicator) into its bottom
+  bar with `role="none"`, and restores position and role on unmount.
+- `SectionHeader` — badge + title with gradient highlight + lead, used at the
+  top of each view.
+
+**Legacy CSS bridge** (`src/styles/theme-overrides.css`, loaded last):
+`design-tokens.css`/`compat-tokens.css` define `:root` vars whose names
+collide with the Tailwind tokens, and the legacy files are unlayered, so their
+bare-element rules (`h1`–`h6`/`p` sizes, link colour, coarse-pointer padding)
+beat every Tailwind utility. The bridge re-asserts the palette and uses
+`revert-layer` inside `#app` (specificity matched with `:where()`/`:is()`) so
+utilities apply while legacy *class* rules still win.
 
 ---
 

@@ -45,5 +45,30 @@ src/
 - **Singleton**: `PositionManager`, `SingletonStatusManager`, `TimerManager`
 - **Composition**: `SpeechSynthesisManager` composes `VoiceLoader`, `VoiceSelector`, `SpeechConfiguration`, `SpeechQueue`
 
+### UI shell and layout
+
+Two front-ends coexist (see `CLAUDE.md` → *Coexistence model*): the Vue 3 app
+mounted on `#app` and the legacy hash-router controllers on `#app-content`.
+The Vue shell in `src/App.vue` is laid out as:
+
+```
+#app
+└── div.h-screen (flex column)
+    ├── AppBar            sticky top bar; inline nav links at ≥1024px
+    ├── div.app-scroll    the only scroll container
+    │   ├── main          RouterView — max-w-7xl container,
+    │   │                 or full-bleed h-full on the `map` route
+    │   └── AppFooter     sibling of <main> (page contentinfo landmark);
+    │                     adopts the legacy footer.app-footer on mount
+    └── BottomNav         phones/tablets only (<1024px)
+```
+
+- Navigation entries live in `src/components/navItems.ts` and feed both
+  `AppBar` and `BottomNav`.
+- Route changes reset `div.app-scroll`'s scroll position.
+- Theme tokens and template utilities are in `src/styles/md3-theme.css`;
+  `src/styles/theme-overrides.css` (last stylesheet) bridges the legacy CSS.
+  Details: [`MD3_MIGRATION.md` → Post-migration](MD3_MIGRATION.md#post-migration--dark-glass-layout).
+
 See [`architecture/ARCHITECTURE.md`](architecture/ARCHITECTURE.md) for the
 complete deep-dive with component interactions and data flow diagrams.

@@ -61,9 +61,16 @@ describe('AppHeroHeader.vue', () => {
     expect(wrapper.get('p.hero-lead').text()).toContain('dados do IBGE');
   });
 
-  it('does not throw if DOM is manipulated (robustness check)', async () => {
+  it('survives a rerender after a legacy displayer removed its child', async () => {
     wrapper.get('#header-location-text').element.remove();
+
+    // Force Vue to patch the component with the child gone from the DOM.
+    wrapper.vm.$forceUpdate();
     await wrapper.vm.$nextTick();
-    expect(wrapper.get('div.hero-header').exists()).toBe(true);
+
+    expect(wrapper.find('div.hero-header').exists()).toBe(true);
+    expect(wrapper.find('#header-location-text').exists()).toBe(false);
+    expect(wrapper.get('h1').text()).toBe('Onde estou?');
+    expect(wrapper.find('#hero-regiao-metropolitana').exists()).toBe(true);
   });
 });

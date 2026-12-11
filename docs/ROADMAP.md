@@ -1,6 +1,6 @@
 # 🗺️ Guia Turístico — Project Roadmap
 
-**Current Version**: `0.28.23` | **Status**: Active Development
+**Current Version**: `0.28.24` | **Status**: Active Development
 **Last Updated**: 2026-05-28
 
 ---

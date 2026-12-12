@@ -1,6 +1,7 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import LeafletMapDisplayer, { STREET_ZOOM } from '../html/LeafletMapDisplayer.js';
 import locationSnapshotRepository, {
+  isOlderLocationSnapshot,
   type LocationSnapshotRepository,
 } from '../services/LocationSnapshotRepository.js';
 import type { CachedLocationSnapshot } from '../services/OfflineCacheService.js';
@@ -26,6 +27,11 @@ const defaultCreateDisplayer = (containerId: string) =>
  * shown on the home page — so the marker and the address text never disagree.
  * The map is created lazily, on the first known position, because the
  * container is hidden until then and Leaflet cannot size a hidden container.
+ *
+ * Snapshots older than the one shown are ignored, whichever path delivers
+ * them, so a slow initial read or a late cross-tab broadcast cannot move the
+ * marker back. If the saved snapshot cannot be read, `readError` is set and
+ * `retry()` reads it again; a live update also clears the error.
  */
 export function useLocationMap(containerId: string, options: UseLocationMapOptions = {}) {
   const snapshotRepository = options.locationSnapshotRepository ?? locationSnapshotRepository;
@@ -33,15 +39,19 @@ export function useLocationMap(containerId: string, options: UseLocationMapOptio
 
   const hasLocation = ref(false);
   const mapError = ref(false);
+  const readError = ref(false);
 
+  let shownSnapshot: CachedLocationSnapshot | null = null;
   let displayer: LeafletMapDisplayer | null = null;
   let unsubscribe: (() => void) | null = null;
   let active = false;
 
   async function showSnapshot(snapshot: CachedLocationSnapshot | null): Promise<void> {
-    if (!active || !snapshot) return;
+    if (!active || !snapshot || isOlderLocationSnapshot(shownSnapshot, snapshot)) return;
 
+    shownSnapshot = snapshot;
     hasLocation.value = true;
+    readError.value = false;
 
     if (!displayer) {
       displayer = createDisplayer(containerId);
@@ -63,21 +73,36 @@ export function useLocationMap(containerId: string, options: UseLocationMapOptio
     }
   }
 
+  async function loadSavedSnapshot(): Promise<void> {
+    readError.value = false;
+
+    let snapshot: CachedLocationSnapshot | null;
+    try {
+      snapshot = await snapshotRepository.getLatestLocationSnapshot();
+    } catch (error) {
+      console.error('(useLocationMap) Error loading the latest location snapshot:', error);
+      // A live update may have arrived meanwhile; then there is nothing to report.
+      if (active && !hasLocation.value) {
+        readError.value = true;
+      }
+      return;
+    }
+
+    await showSnapshot(snapshot);
+  }
+
+  /** Read the saved snapshot again after a failed read. */
+  function retry(): Promise<void> {
+    return loadSavedSnapshot();
+  }
+
   onMounted(async () => {
     active = true;
     unsubscribe = snapshotRepository.subscribe((snapshot) => {
       void showSnapshot(snapshot);
     });
 
-    try {
-      const snapshot = await snapshotRepository.getLatestLocationSnapshot();
-      // A live update may have arrived while the stored snapshot was loading.
-      if (!hasLocation.value) {
-        await showSnapshot(snapshot);
-      }
-    } catch (error) {
-      console.error('(useLocationMap) Error loading the latest location snapshot:', error);
-    }
+    await loadSavedSnapshot();
   });
 
   onUnmounted(() => {
@@ -88,5 +113,5 @@ export function useLocationMap(containerId: string, options: UseLocationMapOptio
     displayer = null;
   });
 
-  return { hasLocation, mapError };
+  return { hasLocation, mapError, readError, retry };
 }

@@ -9,7 +9,7 @@ defineOptions({ name: 'LocationMap' });
 
 const MAP_CONTAINER_ID = 'home-location-map';
 
-const { hasLocation, mapError } = useLocationMap(MAP_CONTAINER_ID);
+const { hasLocation, mapError, readError, retry } = useLocationMap(MAP_CONTAINER_ID);
 </script>
 
 <template>
@@ -25,7 +25,18 @@ const { hasLocation, mapError } = useLocationMap(MAP_CONTAINER_ID);
       aria-label="Mapa da localização atual"
     ></div>
 
-    <span v-if="!hasLocation" class="text-on-surface">Aguardando localização...</span>
+    <div v-if="!hasLocation && readError" class="flex flex-wrap items-center gap-3 text-on-surface" role="alert">
+      <span>Não foi possível carregar a última localização salva.</span>
+      <button
+        type="button"
+        data-testid="location-map-retry"
+        class="underline font-semibold"
+        @click="retry"
+      >
+        Tentar novamente
+      </button>
+    </div>
+    <span v-else-if="!hasLocation" class="text-on-surface">Aguardando localização...</span>
     <span v-else-if="mapError" class="text-on-surface">
       Mapa indisponível neste dispositivo.
       <a href="#/map" class="underline">Abrir o mapa completo</a>

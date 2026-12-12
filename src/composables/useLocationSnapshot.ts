@@ -1,6 +1,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { CachedLocationSnapshot } from '../services/OfflineCacheService.js';
-import locationSnapshotRepository from '../services/LocationSnapshotRepository.js';
+import locationSnapshotRepository, {
+  isOlderLocationSnapshot,
+} from '../services/LocationSnapshotRepository.js';
 
 const WAITING_LABEL = 'Aguardando localização...';
 const SNAPSHOT_SUFFIX = ' (último registro salvo)';
@@ -36,15 +38,27 @@ export function useLocationSnapshot() {
   const snapshot = ref<CachedLocationSnapshot | null>(null);
   let unsubscribe: (() => void) | null = null;
 
+  // Keep the newest snapshot: the initial read can resolve after a live
+  // update, and cross-tab broadcasts can arrive out of order. The home map
+  // (useLocationMap) applies the same rule, so address and marker agree.
+  function applySnapshot(nextSnapshot: CachedLocationSnapshot | null): void {
+    if (isOlderLocationSnapshot(snapshot.value, nextSnapshot)) {
+      return;
+    }
+    snapshot.value = nextSnapshot;
+  }
+
   async function loadSnapshot(): Promise<void> {
-    snapshot.value = await locationSnapshotRepository.getLatestLocationSnapshot();
+    try {
+      applySnapshot(await locationSnapshotRepository.getLatestLocationSnapshot());
+    } catch (error) {
+      console.error('(useLocationSnapshot) Error loading the latest location snapshot:', error);
+    }
   }
 
   onMounted(() => {
+    unsubscribe = locationSnapshotRepository.subscribe(applySnapshot);
     void loadSnapshot();
-    unsubscribe = locationSnapshotRepository.subscribe((nextSnapshot) => {
-      snapshot.value = nextSnapshot;
-    });
   });
 
   onUnmounted(() => {

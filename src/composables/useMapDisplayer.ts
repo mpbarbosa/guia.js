@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import MapLibreDisplayer from '../html/MapLibreDisplayer.js';
+import LeafletMapDisplayer from '../html/LeafletMapDisplayer.js';
 import PositionManager from '../core/PositionManager.js';
 import { createReverseGeocoderService } from '../services/ReverseGeocoder.js';
 import locationSnapshotRepository, {
@@ -8,7 +8,7 @@ import locationSnapshotRepository, {
 import NominatimAddressExtractor from '../data/AddressExtractor.js';
 import type { CachedAddressSummary, CachedLocationSnapshot } from '../services/OfflineCacheService.js';
 
-const MAP_CONTAINER_ID = 'maplibre-map';
+const MAP_CONTAINER_ID = 'location-map';
 const DEFAULT_STREET = 'Aguardando...';
 const DEFAULT_LOCALITY = '—';
 const LIVE_LOCATION_TITLE = 'Localização Atual';
@@ -28,7 +28,7 @@ interface PositionManagerSnapshot {
 }
 
 /**
- * Wraps MapLibreDisplayer for use in a Vue component.
+ * Wraps LeafletMapDisplayer for use in a Vue component.
  * Initialises the map on mount, subscribes to GPS position and address updates,
  * and cleans up subscriptions on unmount.
  */
@@ -40,7 +40,7 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
   const activePositionSource = ref<'live' | 'manual'>('live');
   const manualLocationError = ref<string | null>(null);
 
-  let displayer: MapLibreDisplayer | null = null;
+  let displayer: LeafletMapDisplayer | null = null;
   let latestLivePosition: { latitude: number; longitude: number } | null = null;
   let activeManualRequestId = 0;
   let snapshotUnsubscribe: (() => void) | null = null;
@@ -147,7 +147,7 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
   };
 
   onMounted(async () => {
-    const currentDisplayer = new MapLibreDisplayer(MAP_CONTAINER_ID, '');
+    const currentDisplayer = new LeafletMapDisplayer(MAP_CONTAINER_ID, '');
     displayer = currentDisplayer;
     currentDisplayer.onMapClick(handleManualMapSelection);
 
@@ -199,6 +199,7 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
     snapshotUnsubscribe?.();
     snapshotUnsubscribe = null;
     displayer?.offMapClick(handleManualMapSelection);
+    displayer?.destroy();
     activeManualRequestId += 1;
     displayer = null;
   });

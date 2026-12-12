@@ -1,47 +1,67 @@
 /**
- * MapLibreDisplayer
- * Manages an inline MapLibre GL JS map that shows the current GPS position.
+ * LeafletMapDisplayer
+ * Manages an inline Leaflet map, drawn with OpenStreetMap tiles, that shows
+ * the current GPS position.
  *
  * Usage:
- *   const displayer = new MapLibreDisplayer('maplibre-map', 'map-toggle-btn');
+ *   const displayer = new LeafletMapDisplayer('location-map', 'map-toggle-btn');
  *   displayer.bindToggleButton();
  *   // On each new position:
  *   displayer.updatePosition(lat, lon);
  */
 
-import 'maplibre-gl/dist/maplibre-gl.css';
-// Namespace import: maplibre-gl 6 ships ESM with no default export.
-import * as maplibregl from 'maplibre-gl';
-import type { Map as MapLibreMap, Marker, MapMouseEvent } from 'maplibre-gl';
-// maplibre-gl 6 loads its worker from a separate file, located at runtime
-// relative to its own module URL. After bundling that URL points into
-// dist/assets/, where the file is not, and every map shows "Worker failed to
-// load". `?url` makes Vite emit the worker as an asset and gives us its URL.
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import type { LeafletMouseEvent, Map as LeafletMap, Marker } from 'leaflet';
 
-// Must run before the first Map is created. Guarded because test doubles of
-// maplibre-gl do not all provide it.
-if (typeof maplibregl.setWorkerUrl === 'function') {
-  maplibregl.setWorkerUrl(maplibreWorkerUrl);
-}
+/**
+ * Standard OpenStreetMap raster tiles — no API key required. The OSM tile
+ * usage policy requires the attribution, which Leaflet's attribution control
+ * shows from the layer.
+ */
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
+const OSM_MAX_ZOOM = 19;
 
-/** Free MapLibre demo tile style — no API key required. */
-const TILE_STYLE = 'https://demotiles.maplibre.org/style.json';
+/**
+ * Default zoom level when centering on the user's position. Leaflet's 256 px
+ * tiles make zoom 4 the same view MapLibre showed at zoom 3.
+ */
+const DEFAULT_ZOOM = 4;
 
-/** Default zoom level when centering on the user's position. */
-const DEFAULT_ZOOM = 3;
+/** Brasília, shown until the first position arrives. */
+const FALLBACK_LAT = -15.793889;
+const FALLBACK_LON = -47.882778;
 
-export class MapLibreDisplayer {
+const MARKER_COLOR = '#2563eb';
+
+/**
+ * Teardrop pin drawn inline, so the marker needs no image files: Leaflet's
+ * default icon locates its PNGs from the stylesheet URL, which a bundler moves.
+ */
+const MARKER_ICON = L.divIcon({
+  className: 'location-map-marker',
+  html:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="27" height="41" viewBox="0 0 27 41" aria-hidden="true">' +
+    `<path fill="${MARKER_COLOR}" stroke="#ffffff" stroke-width="1.5" d="M13.5 1C6.6 1 1 6.6 1 13.5 1 23 13.5 40 13.5 40S26 23 26 13.5C26 6.6 20.4 1 13.5 1z"/>` +
+    '<circle cx="13.5" cy="13.5" r="4.5" fill="#ffffff"/>' +
+    '</svg>',
+  iconSize: [27, 41],
+  iconAnchor: [13.5, 40],
+});
+
+export class LeafletMapDisplayer {
   private _mapContainerId: string;
   private _toggleButtonId: string;
-  private _map: MapLibreMap | null;
+  private _map: LeafletMap | null;
   private _marker: Marker | null;
   private _pendingLat: number | null;
   private _pendingLon: number | null;
   private _mapClickSubscribers: Set<(lat: number, lon: number) => void>;
 
   /**
-   * @param {string} mapContainerId - ID of the div that will host the map canvas.
+   * @param {string} mapContainerId - ID of the div that will host the map.
    * @param {string} toggleButtonId  - ID of the button that shows/hides the map.
    */
   constructor(mapContainerId: string, toggleButtonId: string) {
@@ -66,8 +86,18 @@ export class MapLibreDisplayer {
     if (!this._map) {
       this._initMap();
     } else {
-      this._map.resize();
+      this._map.invalidateSize();
     }
+  }
+
+  /**
+   * Tear down the Leaflet map (layers, DOM listeners, window resize handler).
+   * The displayer can be mounted again afterwards; the last position is kept.
+   */
+  destroy(): void {
+    this._map?.remove();
+    this._map = null;
+    this._marker = null;
   }
 
   /**
@@ -94,10 +124,10 @@ export class MapLibreDisplayer {
 
     if (!this._map) return; // will be applied on first open
 
-    this._map.setCenter([lon, lat]);
+    this._map.panTo([lat, lon]);
 
     if (this._marker) {
-      this._marker.setLngLat([lon, lat]);
+      this._marker.setLatLng([lat, lon]);
     } else {
       this._createMarker(lat, lon);
     }
@@ -135,40 +165,41 @@ export class MapLibreDisplayer {
       if (!this._map) {
         this._initMap();
       } else {
-        // Re-trigger resize in case the container was hidden during init
-        this._map.resize();
+        // Re-measure in case the container was hidden during init
+        this._map.invalidateSize();
       }
     }
   }
 
   private _initMap(): void {
-    const lat = this._pendingLat ?? -15.793889; // Brasília as fallback
-    const lon = this._pendingLon ?? -47.882778;
+    const lat = this._pendingLat ?? FALLBACK_LAT;
+    const lon = this._pendingLon ?? FALLBACK_LON;
 
-    this._map = new maplibregl.Map({
-      container: this._mapContainerId,
-      style: TILE_STYLE,
-      center: [lon, lat],
-      zoom: DEFAULT_ZOOM,
-    });
+    // Zoom buttons go top-right: the map views overlay their own cards top-left.
+    this._map = L.map(this._mapContainerId, { zoomControl: false }).setView([lat, lon], DEFAULT_ZOOM);
+    L.control.zoom({ position: 'topright' }).addTo(this._map);
 
-    this._map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    L.tileLayer(OSM_TILE_URL, {
+      maxZoom: OSM_MAX_ZOOM,
+      attribution: OSM_ATTRIBUTION,
+    }).addTo(this._map);
 
-    this._map.on('load', () => {
-      this._createMarker(lat, lon);
-    });
+    this._createMarker(lat, lon);
 
-    this._map.on('click', (event: MapMouseEvent) => {
-      const { lat: clickedLat, lng: clickedLon } = event.lngLat;
+    this._map.on('click', (event: LeafletMouseEvent) => {
+      const { lat: clickedLat, lng: clickedLon } = event.latlng;
       this._mapClickSubscribers.forEach((handler) => handler(clickedLat, clickedLon));
     });
   }
 
   private _createMarker(lat: number, lon: number): void {
-    this._marker = new maplibregl.Marker({ color: '#2563eb' })
-      .setLngLat([lon, lat])
-      .addTo(this._map!);
+    // Not interactive, so a tap on the pin still reaches the map click handler.
+    this._marker = L.marker([lat, lon], {
+      icon: MARKER_ICON,
+      interactive: false,
+      keyboard: false,
+    }).addTo(this._map!);
   }
 }
 
-export default MapLibreDisplayer;
+export default LeafletMapDisplayer;

@@ -156,8 +156,8 @@ export default defineConfig(({ mode }) => {
           // Let Vite automatically chunk based on dynamic imports
           // This is simpler and more maintainable
           manualChunks(id) {
-            // MapLibre GL JS gets its own chunk (large, ~900KB)
-            if (id.includes('maplibre-gl')) {
+            // Leaflet gets its own chunk
+            if (id.includes('/node_modules/leaflet/')) {
               return 'map';
             }
 
@@ -203,15 +203,7 @@ export default defineConfig(({ mode }) => {
           },
           chunkFileNames: 'assets/[name]-[hash].js',
           entryFileNames: 'assets/[name]-[hash].js',
-          // .mjs assets (the maplibre-gl worker, imported with ?url) are
-          // renamed .js: the prod nginx serves .mjs as application/octet-stream,
-          // and a browser refuses to start a module worker with that type.
-          assetFileNames: (assetInfo) => {
-            const name = assetInfo.names?.[0] ?? assetInfo.name ?? '';
-            return name.endsWith('.mjs')
-              ? 'assets/[name]-[hash].js'
-              : 'assets/[name]-[hash].[ext]';
-          },
+          assetFileNames: 'assets/[name]-[hash].[ext]',
         },
       },
       

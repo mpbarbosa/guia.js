@@ -55,7 +55,7 @@ ai_personas:
     - ux_analyst                 # Vue.js SPA: map interactions, geocoding displays, onboarding flow, HTMLDisplayer components
     - accessibility_expert       # accessibility-compliance.css, skip-link.css, reduced-motion.css, HtmlSpeechSynthesisDisplayer — deliberate a11y work
     - async_performance_engineer # GeolocationService (async callbacks), ibira.js fetching, observers/, service worker, OverpassService
-    - performance_engineer       # Vite SPA build, MapLibre GL rendering, service worker caching, performance-optimizations.css, timing/ dir
+    - performance_engineer       # Vite SPA build, Leaflet map rendering, service worker caching, performance-optimizations.css, timing/ dir
     - security_expert            # AwsGeocoder.ts (AWS credentials), deps:audit script, security_audit appears in all routing steps
     - test_engineer              # Jest + @vue/test-utils, jsdom, multiple suites (unit/e2e/features/services/visual/chrome)
     - code_quality_analyst       # ESLint flat config for JS surfaces plus TypeScript/Vue code quality review
@@ -63,7 +63,7 @@ ai_personas:
     - technical_writer           # markdownlint-cli2, CHANGELOG, docs/, many markdown files
     - git_specialist             # deploy script, version sync (check:version, update:version-refs, update:badges)
     - devops_engineer            # vite.config.js, multiple jest configs (jest.config.unit.js, jest.config.e2e.js), tsconfig.json
-    - dependency_analyst         # ibira.js + maplibre-gl + vue + vue-router + bootstrap prod deps; deps:check/deps:audit scripts
+    - dependency_analyst         # ibira.js + leaflet + vue + vue-router + bootstrap prod deps; deps:check/deps:audit scripts
     - architecture_reviewer      # SPA layers: views/components/services/features/coordination/observers/core/utils/data
     - aws_serverless_engineer    # AwsGeocoder.ts uses AWS Location Service (POST /api/geocode/reverse endpoint)
   disabled:

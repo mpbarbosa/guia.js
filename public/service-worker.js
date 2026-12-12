@@ -88,7 +88,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Skip CDN imports (paraty_geocore.js, maplibre-gl) — no benefit caching these
+  // Skip CDN imports (paraty_geocore.js) — no benefit caching these
   if (url.hostname === 'cdn.jsdelivr.net') {
     return;
   }

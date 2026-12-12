@@ -71,8 +71,6 @@ if (missing.length > 0) {
      '^((?:\\.{1,2}/)+.*)\\.js$': '$1',
      // Mock static assets (CSS, images, etc.) so imports don't fail
      '\\.(css|less|scss|sass|png|jpg|gif|svg|woff|woff2|ttf|eot)$': '<rootDir>/__mocks__/fileMock.js',
-     // Vite `?url` asset imports (e.g. the maplibre-gl worker)
-     '\\?url$': '<rootDir>/__mocks__/urlMock.js',
    },
  
    // Try .ts before .js when resolving extensionless imports
@@ -142,7 +140,7 @@ if (missing.length > 0) {
      '/__tests__/debug/_mock_factory.test',
      '/__tests__/debug/_factory_test.test',
      '/__tests__/debug/_mock_test.test',
-     '/__tests__/composables/useMapDisplayer.test.ts',  // ESM jest.mock path resolution issue with maplibre-gl; JS version at test/composables/useMapDisplayer.test.js provides equivalent coverage
+     '/__tests__/composables/useMapDisplayer.test.ts',  // ESM jest.mock path resolution issue; JS version at test/composables/useMapDisplayer.test.js provides equivalent coverage
      '/__tests__/composables/useNavigationHistory.test.ts',  // ESM jest.mock path resolution issue with AddressCache; JS version at test/composables/useNavigationHistory.test.js provides equivalent coverage
      '/__tests__/timing/sharedChronometer.test.ts',  // ESM jest.mock path resolution issue — jest.mock on Chronometer.js/PositionManager.js fails with --experimental-vm-modules
      '/__tests__/components/views/MonitorView.vue.test.ts',  // ESM jest.mock path resolution issue — jest.mock on sharedChronometer.js fails with --experimental-vm-modules

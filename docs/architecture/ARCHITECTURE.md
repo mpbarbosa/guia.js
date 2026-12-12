@@ -139,9 +139,9 @@ The application follows a **layered architecture** with clear separation of conc
   - `HTMLCityStatsPanel` (`src/html/HTMLCityStatsPanel.ts`): Renders IBGE city statistics (population, area, IBGE code); sources municipality name from cached Nominatim data
   - `HTMLRoutePlannerPanel` (`src/html/HTMLRoutePlannerPanel.ts`): Renders route summaries, key steps, and Google Maps/OpenStreetMap handoff links for planned journeys
   - `HtmlSpeechSynthesisDisplayer`: Speech synthesis facade (facade pattern, 3 sub-components)
-  - `MapLibreDisplayer`: Interactive MapLibre GL 5.x inline map with position marker; `mount()` initialises immediately (Vue context), `bindToggleButton()` for legacy toggle pattern, and map clicks can be relayed back to Vue callers without owning the active GPS/manual source state
+  - `LeafletMapDisplayer`: Interactive Leaflet inline map on OpenStreetMap raster tiles with position marker; `mount()` initialises immediately (Vue context), `destroy()` removes the map, `bindToggleButton()` for legacy toggle pattern, and map clicks can be relayed back to Vue callers without owning the active GPS/manual source state
 - **Vue Composables** (`src/composables/`): Reusable Vue 3 composition functions
-  - `useMapDisplayer`: Wraps `MapLibreDisplayer` for Vue lifecycle; subscribes to `PositionManager` + `AddressCache` singletons on mount, unsubscribes on unmount; keeps live GPS state separate from Maps-tab-local manual picks; exposes reactive map-card state, manual geocoding errors, and the explicit return-to-GPS action
+  - `useMapDisplayer`: Wraps `LeafletMapDisplayer` for Vue lifecycle; subscribes to `PositionManager` + `AddressCache` singletons on mount, unsubscribes and removes the map on unmount; keeps live GPS state separate from Maps-tab-local manual picks; exposes reactive map-card state, manual geocoding errors, and the explicit return-to-GPS action
   - `useLocationSnapshot`: Route-level snapshot reader for `#/extra`; loads the persisted location snapshot for `LocationSnapshotCard` and may refresh from repository-level snapshot update events without taking ownership of live tracking
 - **UI Components**: Toast notifications, empty states, skeletons
 

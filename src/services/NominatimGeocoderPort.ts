@@ -19,7 +19,7 @@
 import type {
 	GeoAddress,
 	ReverseGeocoder,
-} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.5/dist/esm/index.js';
+} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js';
 import { NOMINATIM_API_BASE } from '../config/defaults.js';
 import { debug, warn } from '../utils/logger.js';
 

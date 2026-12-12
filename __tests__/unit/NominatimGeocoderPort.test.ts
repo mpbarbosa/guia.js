@@ -100,6 +100,31 @@ describe('NominatimGeocoderPort', () => {
       expect(result.metropolitanRegion).toBeNull();
     });
 
+    it('attaches a named POI (amenity/shop/…) as referencePlace', async () => {
+      mockFetch({
+        ...(makeNominatimResponse() as object),
+        class: 'amenity',
+        type: 'restaurant',
+        name: 'Bar do Zé',
+      });
+      const result = await new NominatimGeocoderPort().reverseGeocode(-23.5614, -46.6558);
+      expect(result.street).toBe('Avenida Paulista');
+      expect((result as { referencePlace?: unknown }).referencePlace).toEqual({
+        name: 'Bar do Zé', class: 'amenity', type: 'restaurant',
+      });
+    });
+
+    it('does not treat a street match (class highway) as a referencePlace', async () => {
+      mockFetch({
+        ...(makeNominatimResponse() as object),
+        class: 'highway',
+        type: 'primary',
+        name: 'Avenida Paulista',
+      });
+      const result = await new NominatimGeocoderPort().reverseGeocode(-23.5614, -46.6558);
+      expect((result as { referencePlace?: unknown }).referencePlace).toBeNull();
+    });
+
     it('builds the correct Nominatim URL with zoom=18 and addressdetails=1', async () => {
       mockFetch(makeNominatimResponse());
       const port = new NominatimGeocoderPort('https://nominatim.example.com');

@@ -40,6 +40,7 @@
 
 import { AddressExtractor } from './AddressExtractor.js';
 import ReferencePlace from './ReferencePlace.js';
+import { parseAwsLabel } from './awsLabelParser.js';
 import type { AwsAddress } from '../types/nominatim.js';
 
 /** ISO 3166-1 alpha-3 country codes for Brazil */
@@ -102,9 +103,9 @@ class AwsAddressExtractor extends AddressExtractor {
 		// addressNumber → numero (explicit field takes priority)
 		this.enderecoPadronizado.numero = address.addressNumber || null;
 
-		// Extract logradouro and bairro from label as best-effort fallback.
-		// Label format: "<Street> <Number>, <Bairro>, <Municipio>, <CEP>, <Country>"
-		const { logradouro, bairro: labelBairro } = AwsAddressExtractor._parseLabel(
+		// Extract logradouro, bairro and the POI name (reference place) from the label.
+		// Label format: "[<POI>, ]<Street> <Number>, <Bairro>, <Municipio>, <CEP>, <Country>"
+		const { logradouro, bairro: labelBairro, referencePlaceName } = AwsAddressExtractor._parseLabel(
 			address.label,
 			address.addressNumber,
 			address.municipality,
@@ -135,47 +136,21 @@ class AwsAddressExtractor extends AddressExtractor {
 			this.data = { ...this.data, display_name: address.label };
 		}
 
-		this.enderecoPadronizado.referencePlace = new ReferencePlace(this.data);
+		this.enderecoPadronizado.referencePlace = new ReferencePlace(referencePlaceName ? { name: referencePlaceName } : {});
 	}
 
 	/**
-	 * Parses `logradouro` and `bairro` from an AWS label string.
+	 * Parses `logradouro`, `bairro` and the reference-place name from an AWS label.
 	 *
-	 * AWS label format: "<Street> <Number>, <Bairro>, <Municipio>, <CEP>, <Country>"
+	 * POI results put the place name before the street
+	 * ("Bella Shoes, Rua Fernandes Vieira 201, Belém, …"); that name is returned
+	 * as `referencePlaceName`, never as the logradouro.
 	 *
-	 * @param {string|undefined} label - The label string from the AWS address
-	 * @param {string|undefined} addressNumber - The address number (used to strip from street)
-	 * @param {string|undefined} municipality - Municipality name (to avoid misidentifying it as bairro)
-	 * @returns {{ logradouro: string|null, bairro: string|null }}
+	 * @see module:data/awsLabelParser
 	 * @private
 	 */
 	static _parseLabel(label: string | undefined, addressNumber: string | undefined, municipality: string | undefined) {
-		if (!label || typeof label !== 'string') return { logradouro: null, bairro: null };
-
-		const parts = label.split(', ');
-
-		// First segment: "<Street> <Number>" or just a place name
-		let logradouro = parts[0] || null;
-		if (logradouro && addressNumber) {
-			// Strip trailing " <addressNumber>" to isolate the street name
-			const suffix = ` ${addressNumber}`;
-			if (logradouro.endsWith(suffix)) {
-				logradouro = logradouro.slice(0, -suffix.length).trim() || null;
-			}
-		}
-
-		// Second segment: candidate bairro — skip if it matches municipality or looks like a postal code
-		let bairro = null;
-		if (parts.length >= 2) {
-			const candidate = parts[1];
-			const isPostalCode = /^\d{5}-?\d{3}$/.test(candidate);
-			const isMunicipality = municipality && candidate === municipality;
-			if (!isPostalCode && !isMunicipality) {
-				bairro = candidate;
-			}
-		}
-
-		return { logradouro, bairro };
+		return parseAwsLabel(label, addressNumber, municipality);
 	}
 	/**
 	 * Resolves a two-letter UF sigla from a Brazilian state full name.

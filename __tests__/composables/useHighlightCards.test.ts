@@ -37,6 +37,7 @@ const Harness = defineComponent({
       <span data-testid="bairro">{{ bairro }}</span>
       <span data-testid="logradouro">{{ logradouro }}</span>
       <span data-testid="rm">{{ regiaoMetropolitana ?? '' }}</span>
+      <span data-testid="ref">{{ referencePlace ?? '' }}</span>
     </div>
   `,
 });
@@ -117,6 +118,31 @@ describe('useHighlightCards', () => {
     expect(wrapper.get('[data-testid="municipio"]').text()).toBe('SUZANO');
     expect(wrapper.get('[data-testid="bairro"]').text()).toBe('MONTE CRISTO');
     expect(wrapper.get('[data-testid="logradouro"]').text()).toBe('RODOANEL MÁRIO COVAS');
+  });
+
+  it('exposes the reference place separately and keeps the logradouro', async () => {
+    jest
+      .spyOn(locationSnapshotRepository, 'getLatestLocationSnapshot')
+      .mockResolvedValueOnce(createSnapshot({
+        bairro: 'Belenzinho',
+        logradouro: 'Rua Júlio de Castilhos',
+        referencePlaceName: 'Sou Ice Belenzinho',
+      }));
+
+    const wrapper = await mountHarness();
+
+    expect(wrapper.get('[data-testid="logradouro"]').text()).toBe('RUA JÚLIO DE CASTILHOS');
+    expect(wrapper.get('[data-testid="ref"]').text()).toBe('SOU ICE BELENZINHO');
+  });
+
+  it('referencePlace is null when the snapshot has none', async () => {
+    jest
+      .spyOn(locationSnapshotRepository, 'getLatestLocationSnapshot')
+      .mockResolvedValueOnce(createSnapshot({ referencePlaceName: '  ' }));
+
+    const wrapper = await mountHarness();
+
+    expect(wrapper.get('[data-testid="ref"]').text()).toBe('');
   });
 
   it('calls unsubscribe on unmount', async () => {

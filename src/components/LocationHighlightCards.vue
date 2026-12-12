@@ -3,11 +3,15 @@ import { useHighlightCards } from '../composables/useHighlightCards.js';
 
 defineOptions({ name: 'LocationHighlightCards' });
 
-const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useHighlightCards();
+const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana, referencePlace } = useHighlightCards();
 </script>
 
 <template>
-  <section class="location-highlights grid grid-cols-1 !gap-3 md:grid-cols-3 md:!gap-6" aria-label="Destaques de localização">
+  <section
+    class="location-highlights grid grid-cols-1 !gap-3 md:!gap-6"
+    :class="referencePlace ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'"
+    aria-label="Destaques de localização"
+  >
     <div
       class="highlight-card glass-card relative p-6"
       role="region"
@@ -62,6 +66,24 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana } = useH
         class="!text-xl !font-bold text-on-surface !mt-1 !mb-0 uppercase !leading-tight"
         aria-live="polite"
       >{{ logradouro }}</p>
+    </div>
+
+    <div
+      v-if="referencePlace"
+      class="highlight-card glass-card relative p-6"
+      role="region"
+      aria-labelledby="referencia-label"
+    >
+      <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">4</span>
+      <div class="icon-tile hidden md:flex bg-gradient-to-br from-emerald-500 to-emerald-700 mb-5" aria-hidden="true">
+        <i class="bi bi-pin-map text-2xl leading-none"></i>
+      </div>
+      <span id="referencia-label" class="text-xs font-black text-outline uppercase tracking-widest">Referência</span>
+      <p
+        id="referencia-value"
+        class="!text-xl !font-bold text-on-surface !mt-1 !mb-0 uppercase !leading-tight"
+        aria-live="polite"
+      >{{ referencePlace }}</p>
     </div>
   </section>
 </template>

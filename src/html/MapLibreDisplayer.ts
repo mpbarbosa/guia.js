@@ -12,7 +12,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 // Namespace import: maplibre-gl 6 ships ESM with no default export.
 import * as maplibregl from 'maplibre-gl';
-import type { Map as MapLibreMap, Marker, MapMouseEvent } from 'maplibre-gl';
+import type { Map as MapLibreMap, Marker, MapMouseEvent, StyleSpecification } from 'maplibre-gl';
 // maplibre-gl 6 loads its worker from a separate file, located at runtime
 // relative to its own module URL. After bundling that URL points into
 // dist/assets/, where the file is not, and every map shows "Worker failed to
@@ -31,6 +31,45 @@ const TILE_STYLE = 'https://demotiles.maplibre.org/style.json';
 /** Default zoom level when centering on the user's position. */
 const DEFAULT_ZOOM = 3;
 
+/**
+ * Street-level raster style built on the standard OpenStreetMap tiles —
+ * no API key required. The OSM tile usage policy requires the attribution,
+ * which MapLibre's attribution control renders from the source.
+ */
+export const OSM_RASTER_STYLE: StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+    },
+  },
+  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+};
+
+/** pt-BR help text shown when cooperative gestures block a scroll or one-finger drag. */
+const COOPERATIVE_GESTURES_LOCALE = {
+  'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + rolagem para aproximar o mapa',
+  'CooperativeGesturesHandler.MacHelpText': 'Use ⌘ + rolagem para aproximar o mapa',
+  'CooperativeGesturesHandler.MobileHelpText': 'Use dois dedos para mover o mapa',
+};
+
+export interface MapLibreDisplayerOptions {
+  /** Style URL or inline style. Defaults to the MapLibre demo tiles. */
+  style?: string | StyleSpecification;
+  /** Zoom applied when the map is created. Defaults to 3. */
+  zoom?: number;
+  /**
+   * Require Ctrl/⌘ + scroll to zoom and two fingers to pan, so a map embedded
+   * in a scrolling page does not capture the page scroll.
+   */
+  cooperativeGestures?: boolean;
+}
+
 export class MapLibreDisplayer {
   private _mapContainerId: string;
   private _toggleButtonId: string;
@@ -39,12 +78,15 @@ export class MapLibreDisplayer {
   private _pendingLat: number | null;
   private _pendingLon: number | null;
   private _mapClickSubscribers: Set<(lat: number, lon: number) => void>;
+  private _options: MapLibreDisplayerOptions;
 
   /**
    * @param {string} mapContainerId - ID of the div that will host the map canvas.
    * @param {string} toggleButtonId  - ID of the button that shows/hides the map.
+   * @param {MapLibreDisplayerOptions} [options] - Style, zoom and gesture overrides.
    */
-  constructor(mapContainerId: string, toggleButtonId: string) {
+  constructor(mapContainerId: string, toggleButtonId: string, options: MapLibreDisplayerOptions = {}) {
+    this._options = options;
     this._mapContainerId = mapContainerId;
     this._toggleButtonId = toggleButtonId;
     this._map = null;
@@ -111,6 +153,22 @@ export class MapLibreDisplayer {
     this._mapClickSubscribers.delete(handler);
   }
 
+  /** Whether the underlying MapLibre map has been created. */
+  isMounted(): boolean {
+    return this._map !== null;
+  }
+
+  /**
+   * Tear down the MapLibre map (WebGL context, listeners, marker).
+   * The displayer can be mounted again afterwards.
+   */
+  destroy(): void {
+    this._marker?.remove();
+    this._marker = null;
+    this._map?.remove();
+    this._map = null;
+  }
+
   // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
@@ -147,15 +205,21 @@ export class MapLibreDisplayer {
 
     this._map = new maplibregl.Map({
       container: this._mapContainerId,
-      style: TILE_STYLE,
+      style: this._options.style ?? TILE_STYLE,
       center: [lon, lat],
-      zoom: DEFAULT_ZOOM,
+      zoom: this._options.zoom ?? DEFAULT_ZOOM,
+      ...(this._options.cooperativeGestures
+        ? { cooperativeGestures: true, locale: COOPERATIVE_GESTURES_LOCALE }
+        : {}),
     });
 
     this._map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
     this._map.on('load', () => {
-      this._createMarker(lat, lon);
+      // updatePosition() may already have placed the marker before 'load'.
+      if (!this._marker) {
+        this._createMarker(this._pendingLat ?? lat, this._pendingLon ?? lon);
+      }
     });
 
     this._map.on('click', (event: MapMouseEvent) => {

@@ -4,6 +4,7 @@ import { RouterView, useRoute } from 'vue-router';
 import AppBar from './components/AppBar.vue';
 import AppFooter from './components/AppFooter.vue';
 import BottomNav from './components/BottomNav.vue';
+import SpeechUnlockHint from './components/SpeechUnlockHint.vue';
 
 /** Scroll container wrapping <main> and the footer (siblings, so the footer
  *  keeps its page-level contentinfo landmark). */
@@ -30,7 +31,7 @@ watch(
         class="relative"
         :class="isFullBleed
           ? 'h-full'
-          : 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-16'"
+          : 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-10 lg:py-16'"
       >
         <RouterView />
       </main>
@@ -38,6 +39,7 @@ watch(
       <AppFooter />
     </div>
     <BottomNav class="lg:hidden" />
+    <SpeechUnlockHint />
   </div>
 </template>
 

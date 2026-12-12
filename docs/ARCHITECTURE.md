@@ -70,5 +70,25 @@ The Vue shell in `src/App.vue` is laid out as:
   `src/styles/theme-overrides.css` (last stylesheet) bridges the legacy CSS.
   Details: [`MD3_MIGRATION.md` → Post-migration](MD3_MIGRATION.md#post-migration--dark-glass-layout).
 
+### Updates after a deploy
+
+Open tabs move to a new deploy on their own, without a prompt.
+`src/utils/app-update.ts` registers `public/service-worker.js` (from
+`src/index.html`) and:
+
+- Every deploy changes the worker's `CACHE_NAME` (the `bump-sw-cache`
+  workflow), so the browser installs the new worker. It calls `skipWaiting()`
+  and `clients.claim()`, and the page reloads on `controllerchange`. A hidden
+  tab reloads at once; a visible one shows a short "Nova versão disponível"
+  notice first. The first worker to claim a page is not treated as an update.
+- Tabs left open ask for a new worker every 15 minutes, and when they become
+  visible, come back online or are restored from the back/forward cache (at
+  most one check a minute for those events).
+- A lazy chunk that the deploy removed (`vite:preloadError`) also reloads the
+  page, at most once every 30 seconds so a broken chunk cannot loop.
+
+The server side is already set: nginx sends `Cache-Control: no-cache` for
+`index.html` and `service-worker.js`, and `immutable` for hashed `assets/`.
+
 See [`architecture/ARCHITECTURE.md`](architecture/ARCHITECTURE.md) for the
 complete deep-dive with component interactions and data flow diagrams.

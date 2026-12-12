@@ -20,6 +20,16 @@ describe('AppHeroHeader.vue', () => {
     expect(container.classes()).toEqual(expect.arrayContaining(['text-center', 'space-y-6', 'shrink-0']));
   });
 
+  it('is visually hidden on phones but stays accessible and in the DOM', () => {
+    const container = wrapper.get('div.hero-header');
+    // sr-only, not display:none: screen readers keep the page <h1> on phones.
+    expect(container.classes()).toContain('max-md:sr-only');
+    expect(container.classes()).not.toContain('hidden');
+    // Legacy displayers write to these by id, so they must still be rendered.
+    expect(wrapper.find('#header-location-text').exists()).toBe(true);
+    expect(wrapper.find('#hero-regiao-metropolitana').exists()).toBe(true);
+  });
+
   it('renders the main heading as a pill badge', () => {
     const h1 = wrapper.get('h1');
     expect(h1.text()).toBe('Onde estou?');

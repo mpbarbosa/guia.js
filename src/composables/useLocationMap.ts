@@ -1,5 +1,5 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
-import MapLibreDisplayer, { OSM_RASTER_STYLE, STREET_ZOOM } from '../html/MapLibreDisplayer.js';
+import LeafletMapDisplayer, { STREET_ZOOM } from '../html/LeafletMapDisplayer.js';
 import locationSnapshotRepository, {
   type LocationSnapshotRepository,
 } from '../services/LocationSnapshotRepository.js';
@@ -10,14 +10,13 @@ export const LOCATION_MAP_ZOOM = STREET_ZOOM;
 
 interface UseLocationMapOptions {
   locationSnapshotRepository?: Pick<LocationSnapshotRepository, 'getLatestLocationSnapshot' | 'subscribe'>;
-  createDisplayer?: (containerId: string) => MapLibreDisplayer;
+  createDisplayer?: (containerId: string) => LeafletMapDisplayer;
 }
 
 const defaultCreateDisplayer = (containerId: string) =>
-  new MapLibreDisplayer(containerId, '', {
-    style: OSM_RASTER_STYLE,
+  new LeafletMapDisplayer(containerId, '', {
     zoom: LOCATION_MAP_ZOOM,
-    cooperativeGestures: true,
+    embedded: true,
   });
 
 /**
@@ -26,7 +25,7 @@ const defaultCreateDisplayer = (containerId: string) =>
  * Follows the location snapshot repository — the same source as the address
  * shown on the home page — so the marker and the address text never disagree.
  * The map is created lazily, on the first known position, because the
- * container is hidden until then and MapLibre cannot size a hidden canvas.
+ * container is hidden until then and Leaflet cannot size a hidden container.
  */
 export function useLocationMap(containerId: string, options: UseLocationMapOptions = {}) {
   const snapshotRepository = options.locationSnapshotRepository ?? locationSnapshotRepository;
@@ -35,7 +34,7 @@ export function useLocationMap(containerId: string, options: UseLocationMapOptio
   const hasLocation = ref(false);
   const mapError = ref(false);
 
-  let displayer: MapLibreDisplayer | null = null;
+  let displayer: LeafletMapDisplayer | null = null;
   let unsubscribe: (() => void) | null = null;
   let active = false;
 
@@ -51,14 +50,14 @@ export function useLocationMap(containerId: string, options: UseLocationMapOptio
 
     if (displayer.isMounted() || mapError.value) return;
 
-    // Let Vue reveal the container before MapLibre measures it.
+    // Let Vue reveal the container before Leaflet measures it.
     await nextTick();
     if (!active || !displayer || displayer.isMounted()) return;
 
     try {
       displayer.mount();
     } catch (error) {
-      // No WebGL, blocked tiles, etc. The address above still works.
+      // Leaflet failed to start. The address above still works.
       console.error('(useLocationMap) Could not create the location map:', error);
       mapError.value = true;
     }

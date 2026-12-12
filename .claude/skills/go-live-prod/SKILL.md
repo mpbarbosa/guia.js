@@ -68,6 +68,11 @@ itself after every staging push, so stage B is usually "wait, then verify".
   locally). Stage B runs on host-c.
 - **`scripts/deploy.sh` refuses a dirty tree** — both the guia_js worktree and the
   sibling `mpbarbosa.com` checkout must be clean.
+- **A git worktree of guia_js works as the deploy source** (e.g. a clean worktree on
+  `origin/main` when the main checkout is busy). `vite.config.js` finds
+  `paraty_geoservices`/`catas_altas_speech` next to the main checkout via
+  `jest.siblings.js` (override with `GUIA_SIBLINGS_DIR`), and
+  `deploy-preflight.sh` refuses a bundle that still imports them from jsDelivr.
 
 ## Stage 0 — Preconditions
 

@@ -334,7 +334,7 @@ Coordinate-to-address conversion form.
 
 **File:** `src/components/views/MapView.vue` (inferred)
 
-MapLibre GL JS fullscreen map with floating location overlay and category chips.
+Leaflet fullscreen map (OpenStreetMap tiles) with floating location overlay and category chips.
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -482,7 +482,7 @@ src/
 | Vue Router | 4.x | Hash-mode routing (`#/`, `#/converter`, …) |
 | Tailwind CSS | 4.x | Utility-first styling; tokens via `@theme {}` |
 | Bootstrap Icons | 1.13.1 | Icon set (`bi-*` classes via CDN) |
-| MapLibre GL JS | latest | Map rendering (Maps tab) |
+| Leaflet | 1.9.x | Map rendering with OpenStreetMap tiles (Maps tab) |
 | Inter | variable | UI typeface (local + CDN fallback) |
 | JetBrains Mono | variable | Monospace typeface for data/code |
 
@@ -507,7 +507,7 @@ src/
 │       ├── MonitorView.vue         # Chronometer + speech
 │       ├── StatsView.vue           # IBGE demographic stats
 │       ├── HistoryView.vue         # Preferences + location history
-│       ├── MapView.vue             # MapLibre map
+│       ├── MapView.vue             # Leaflet map
 │       └── ConverterView.vue       # Coordinate converter
 ├── html/
 │   ├── HTMLHighlightCardsDisplayer.ts  # Writes to #municipio-value etc.

@@ -16,8 +16,8 @@ const {
 
 <template>
   <div class="h-full relative overflow-hidden bg-surface-raised">
-    <!-- MapLibre GL JS map container -->
-    <div id="maplibre-map" class="!absolute inset-0 w-full h-full"></div>
+    <!-- Leaflet map container (OpenStreetMap tiles) -->
+    <div id="location-map" class="!absolute inset-0 w-full h-full"></div>
 
     <!-- Floating UI overlay -->
     <div class="relative z-10 p-4 sm:p-6 flex flex-col h-full pointer-events-none mx-auto w-full max-w-7xl">

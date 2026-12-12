@@ -1,6 +1,8 @@
 /**
  * Locate the sibling-repository checkouts that the Jest configs map to local
- * TypeScript source: paraty_geocore.js, paraty_geoservices, bessa_patterns.ts.
+ * TypeScript source (paraty_geocore.js, paraty_geoservices, bessa_patterns.ts)
+ * and that vite.config.js bundles into production builds (paraty_geoservices,
+ * catas_altas_speech) instead of leaving jsDelivr CDN imports.
  *
  * They are normally cloned next to this repository (../<name>). A git worktree
  * of this repository can live anywhere, though — Claude Code puts them under
@@ -70,7 +72,7 @@ export function siblingModuleNameMapper() {
   const geocore = siblingDir('paraty_geocore.js');
   const geoservices = siblingDir('paraty_geoservices');
   const bessa = siblingDir('bessa_patterns.ts');
-  const cdn = 'https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.5';
+  const cdn = 'https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.6';
   return {
     '^bessa_patterns\\.ts$': `${bessa}/src/index`,
     '^paraty_geocore\\.js$': `${geocore}/src/index`,

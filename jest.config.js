@@ -62,7 +62,6 @@ export default {
     // this also works from a git worktree (see that file).
     ...siblingModuleNameMapper(),
     "\\.(css|less|scss|sass)$": "<rootDir>/__mocks__/fileMock.js",
-    "\\?url$": "<rootDir>/__mocks__/urlMock.js",
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },
   "moduleFileExtensions": [

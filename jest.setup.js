@@ -33,7 +33,7 @@ if (typeof global.URL.createObjectURL === 'undefined') {
 // Make jest available as a global for ESM test files (required with --experimental-vm-modules)
 globalThis.jest = jest;
 
-// Polyfill Performance API for jsdom environment (required by maplibre-gl and similar libs)
+// Polyfill Performance API for jsdom environment (required by map and charting libs)
 if (typeof performance !== 'undefined' && typeof performance.mark === 'undefined') {
     performance.mark = jest.fn();
     performance.measure = jest.fn();

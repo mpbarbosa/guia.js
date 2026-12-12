@@ -4,7 +4,7 @@
  * @version 0.28.16-alpha
  */
 
-const CACHE_NAME = 'guia-turistico-v0.28.19-20261201-d3b0084';
+const CACHE_NAME = 'guia-turistico-v0.28.24-20261212-fd70370';
 
 /** Shell assets precached on install — routes that must work offline. */
 const STATIC_ASSETS = [
@@ -88,7 +88,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Skip CDN imports (paraty_geocore.js, maplibre-gl) — no benefit caching these
+  // Skip CDN imports (paraty_geocore.js) — no benefit caching these
   if (url.hostname === 'cdn.jsdelivr.net') {
     return;
   }

@@ -267,6 +267,17 @@ the new look without renaming.
 - `SectionHeader` — badge + title with gradient highlight + lead, used at the
   top of each view.
 
+**Phones (< `md`, 768px)** — the home page must show the full address on load:
+
+- `AppHeroHeader` is `max-md:sr-only`: visually hidden but still in the
+  accessibility tree (the page `<h1>`) and in the DOM, so `HTMLHeaderDisplayer`
+  and HomeView's metro-region mirror keep writing to it.
+- `LocationHighlightCards` is a single `grid-cols-1` column (the legacy
+  `.location-highlights { justify-content: center }` otherwise shrinks it to
+  content width) with `!gap-3` (beats the legacy 640px `gap: 16px`); the
+  decorative icon tiles are `md+` only.
+- Home section gap and shell top padding are reduced below `md`.
+
 **Legacy CSS bridge** (`src/styles/theme-overrides.css`, loaded last):
 `design-tokens.css`/`compat-tokens.css` define `:root` vars whose names
 collide with the Tailwind tokens, and the legacy files are unlayered, so their

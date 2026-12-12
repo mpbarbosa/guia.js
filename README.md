@@ -4,7 +4,7 @@
 
 Last Updated: 2026-05-28
 Status: Active
-version: 0.28.19
+version: 0.28.24
 
 ---
 
@@ -38,7 +38,8 @@ A single-page web application (SPA) for tourist guidance, built on top of the [g
 - 🇧🇷 **Brazilian Focus** - Specialized support for Brazilian locations via IBGE integration
 - 📊 **IBGE SIDRA Integration** - Population statistics and demographic data display (v0.28.10+)
 - 💾 **Offline-First Foundation** - Restores the latest saved location/address snapshot and reuses cached municipality statistics when the network is unavailable
-- 📱 **Responsive Layout** - Full-width desktop layout (max 1280px) with a top navigation bar; below 1024px the 7-tab bottom navigation takes over
+- 🔄 **Automatic Updates** - Open tabs reload into a new deploy on their own (service worker `controllerchange`, plus periodic and on-focus update checks); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#updates-after-a-deploy)
+- 📱 **Responsive Layout** - Full-width desktop layout (max 1280px) with a top navigation bar; below 1024px the 7-tab bottom navigation takes over. On phones (<768px) the home hero is visually hidden so the full address (município, bairro, logradouro and the standardised address) is visible as soon as the page loads
 - 🎨 **Dark Glass Theme** - Dark navy UI built on Tailwind v4 tokens (MD3 role names): translucent glass cards, pill badges, gradient headings and orange call-to-action buttons
 - ♿ **Accessibility** - WCAG 2.1 compliant with ARIA support
 - 🔧 **Coordinate Converter** - Secondary utility: convert coordinates to addresses

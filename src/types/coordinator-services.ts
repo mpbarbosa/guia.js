@@ -12,7 +12,7 @@
 import type {
   GeoPosition,
   GeoPositionError,
-} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.5/dist/esm/index.js';
+} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js';
 
 export interface IGeolocationServiceForSC {
   getSingleLocationUpdate(): Promise<GeoPosition>;

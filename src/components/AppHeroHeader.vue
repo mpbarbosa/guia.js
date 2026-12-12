@@ -3,7 +3,13 @@ defineOptions({ name: 'AppHeroHeader' });
 </script>
 
 <template>
-  <div class="hero-header text-center space-y-6 shrink-0">
+  <!--
+    Visually hidden below md (phones): there it pushed the address cards
+    below the fold on load. sr-only (not display:none) keeps the page's <h1>
+    and lead in the accessibility tree, and keeps the elements in the DOM so
+    HTMLHeaderDisplayer and HomeView's metro-region mirror keep writing to them.
+  -->
+  <div class="hero-header max-md:sr-only text-center space-y-6 shrink-0">
     <h1 class="pill-badge !m-0">
       <span class="w-1.5 h-1.5 rounded-full bg-violet-400" aria-hidden="true"></span>
       Onde estou?

@@ -7,15 +7,15 @@ import type { CachedLocationSnapshot } from '../../src/services/OfflineCacheServ
 
 type Listener = (snapshot: CachedLocationSnapshot | null) => void;
 
-const mockMarker = { setLngLat: jest.fn().mockReturnThis(), addTo: jest.fn().mockReturnThis(), remove: jest.fn() };
-const mockMap = {
-  setCenter: jest.fn(),
-  resize: jest.fn(),
-  addControl: jest.fn(),
+const mockMarker = { setLatLng: jest.fn().mockReturnThis(), addTo: jest.fn().mockReturnThis() };
+const mockMap: Record<string, jest.Mock> = {
+  setView: jest.fn(() => mockMap),
+  panTo: jest.fn(),
+  invalidateSize: jest.fn(),
   remove: jest.fn(),
-  on: jest.fn((event: string, cb: () => void) => { if (event === 'load') cb(); }),
+  on: jest.fn(),
 };
-const MapCtor = jest.fn(() => mockMap);
+const MapCtor = jest.fn((..._args: unknown[]) => mockMap);
 
 let mount: typeof import('@vue/test-utils')['mount'];
 let LocationMap: typeof import('../../src/components/LocationMap.vue')['default'];
@@ -29,12 +29,15 @@ const snapshot: CachedLocationSnapshot = {
 } as CachedLocationSnapshot;
 
 beforeAll(async () => {
-  const mapLibreMock = {
-    Map: MapCtor,
-    Marker: jest.fn(() => mockMarker),
-    NavigationControl: jest.fn(),
+  const leafletMock = {
+    map: MapCtor,
+    tileLayer: jest.fn(() => ({ addTo: jest.fn() })),
+    marker: jest.fn(() => mockMarker),
+    divIcon: jest.fn(() => ({})),
+    control: { zoom: jest.fn(() => ({ addTo: jest.fn() })) },
+    Browser: { mobile: false },
   };
-  await jest.unstable_mockModule('maplibre-gl', () => ({ __esModule: true, default: mapLibreMock, ...mapLibreMock }));
+  await jest.unstable_mockModule('leaflet', () => ({ __esModule: true, default: leafletMock, ...leafletMock }));
 
   mount = (await import('@vue/test-utils')).mount;
   LocationMap = (await import('../../src/components/LocationMap.vue')).default;
@@ -54,7 +57,8 @@ describe('LocationMap.vue', () => {
   beforeEach(() => {
     listener = null;
     MapCtor.mockClear();
-    mockMap.setCenter.mockClear();
+    mockMap.setView.mockClear();
+    mockMap.panTo.mockClear();
     mockMap.remove.mockClear();
     jest.spyOn(repository, 'subscribe').mockImplementation((l: Listener) => {
       listener = l;
@@ -78,18 +82,17 @@ describe('LocationMap.vue', () => {
     wrapper.unmount();
   });
 
-  it('creates a street-level OSM map centred on the stored snapshot', async () => {
+  it('creates a street-level map centred on the stored snapshot', async () => {
     jest.spyOn(repository, 'getLatestLocationSnapshot').mockResolvedValue(snapshot);
     const wrapper = mount(LocationMap, { attachTo: document.body });
     await flush();
 
     expect(MapCtor).toHaveBeenCalledTimes(1);
-    const mapOptions = (MapCtor.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
-    expect(mapOptions.container).toBe('home-location-map');
-    expect(mapOptions.center).toEqual([snapshot.longitude, snapshot.latitude]);
-    expect(mapOptions.zoom).toBe(16);
-    expect(mapOptions.cooperativeGestures).toBe(true);
-    expect(JSON.stringify(mapOptions.style)).toContain('tile.openstreetmap.org');
+    const [containerId, mapOptions] = MapCtor.mock.calls[0] as [string, Record<string, unknown>];
+    expect(containerId).toBe('home-location-map');
+    // Embedded in the page: the wheel scrolls the page, not the map.
+    expect(mapOptions.scrollWheelZoom).toBe(false);
+    expect(mockMap.setView).toHaveBeenCalledWith([snapshot.latitude, snapshot.longitude], 16);
     expect(wrapper.get('[data-testid="home-location-map"]').isVisible()).toBe(true);
 
     wrapper.unmount();
@@ -104,7 +107,7 @@ describe('LocationMap.vue', () => {
     await flush();
 
     expect(MapCtor).toHaveBeenCalledTimes(1);
-    expect(mockMap.setCenter).toHaveBeenLastCalledWith([-43.2, -22.9]);
+    expect(mockMap.panTo).toHaveBeenLastCalledWith([-22.9, -43.2]);
 
     wrapper.unmount();
     expect(mockMap.remove).toHaveBeenCalledTimes(1);
@@ -112,7 +115,7 @@ describe('LocationMap.vue', () => {
 
   it('falls back to a link when the map cannot be created', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    MapCtor.mockImplementationOnce(() => { throw new Error('WebGL unavailable'); });
+    MapCtor.mockImplementationOnce(() => { throw new Error('Map container not found'); });
     jest.spyOn(repository, 'getLatestLocationSnapshot').mockResolvedValue(snapshot);
     const wrapper = mount(LocationMap, { attachTo: document.body });
     await flush();

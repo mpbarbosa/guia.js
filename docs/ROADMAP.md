@@ -1,6 +1,6 @@
 # 🗺️ Guia Turístico — Project Roadmap
 
-**Current Version**: `0.28.19` | **Status**: Active Development
+**Current Version**: `0.28.24` | **Status**: Active Development
 **Last Updated**: 2026-05-28
 
 ---
@@ -17,9 +17,9 @@
 - Refactored `HtmlSpeechSynthesisDisplayer` to facade pattern (−36% lines)
 - Partial TypeScript migration (coordination, core, data, config layers)
 - **Full TypeScript migration complete** — all 95 `src/` files are `.ts`, `tsc --noEmit` exits 0, strict mode enabled
-- **PWA finalized** — `service-worker.js` with network-first/cache-first strategies, `offline.html` fallback, registered in `index.html`
+- **PWA finalized** — `service-worker.js` with network-first/cache-first strategies, `offline.html` fallback, registered by `src/utils/app-update.ts`, which reloads open tabs into each new deploy
 - **AWS Location Service** — `AwsGeocoder.ts` + `AwsAddressExtractor.ts` integrated; UI toggle (`#provider-switch-btn`) + `switchProvider()` wired end-to-end
-- **Interactive Map** — MapLibre GL 5.x inline map (`MapLibreDisplayer.ts`) with position marker and toggle button
+- **Interactive Map** — Leaflet inline map on OpenStreetMap tiles (`LeafletMapDisplayer.ts`, replaced MapLibre GL) with position marker and toggle button
 - Vite build system with code splitting (25% bundle reduction)
 - Contextual button status messages (`button-status.ts`)
 - `paraty_geocore.js` CDN dependency for shared geolocation primitives

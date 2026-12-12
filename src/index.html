@@ -1,10 +1,10 @@
 <html lang="pt-BR"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="0.28.19" data-source="src/config/version.js">
+    <meta name="version" content="0.28.24" data-source="src/config/version.js">
     
     <!-- Content Security Policy -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://servicodados.ibge.gov.br https://apisidra.ibge.gov.br https://cdn.jsdelivr.net https://b2inkriw8k.execute-api.us-east-1.amazonaws.com https://demotiles.maplibre.org https://tile.openstreetmap.org https://router.project-osrm.org; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://servicodados.ibge.gov.br https://apisidra.ibge.gov.br https://cdn.jsdelivr.net https://b2inkriw8k.execute-api.us-east-1.amazonaws.com https://router.project-osrm.org; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
     
     <!-- Security Headers (meta tag fallback for static hosting) -->
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
@@ -779,66 +779,16 @@
 <!-- Button Utilities -->
 <script type="module" src="utils/button-utils.ts"></script>
 
-<!-- Service Worker Registration (optional, graceful fallback) -->
+<!-- Service Worker Registration: reloads into each new deploy (see utils/app-update.ts) -->
 <script type="module">
   import { VERSION_STRING } from './config/version.js';
+  import { registerServiceWorker } from './utils/app-update.ts';
 
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', async () => {
-      const serviceWorkerUrl = new URL('./service-worker.js', window.location.href);
-      serviceWorkerUrl.searchParams.set('v', VERSION_STRING);
-
-      // Unregister any stale service workers (e.g., old sw.js registered at root scope)
-      try {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        for (const reg of registrations) {
-          const scriptURL = reg.active?.scriptURL || reg.installing?.scriptURL || reg.waiting?.scriptURL || '';
-          const scriptPathname = scriptURL ? new URL(scriptURL).pathname : '';
-          if (scriptURL && !scriptPathname.endsWith('/service-worker.js')) {
-            await reg.unregister();
-          }
-        }
-      } catch (_) { /* ignore cleanup errors */ }
-
-      // Silently check if service-worker.js exists without logging errors
-      fetch(serviceWorkerUrl, { method: 'HEAD', cache: 'no-store' })
-        .then(response => {
-          if (response.ok) {
-            return navigator.serviceWorker.register(serviceWorkerUrl, {
-              updateViaCache: 'none',
-            });
-          }
-          // File doesn't exist - silently skip (development mode)
-          return null;
-        })
-        .then(registration => {
-          if (!registration) return;
-          
-          // Check for updates
-          registration.addEventListener('updatefound', () => {
-            const newWorker = registration.installing;
-            if (!newWorker) return;
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                // New version available - show toast instead of blocking confirm dialog
-                if (window.toast) {
-                  window.toast.info('Nova versão disponível!', 0, () => {
-                    newWorker.postMessage({ type: 'SKIP_WAITING' });
-                    window.location.reload();
-                  });
-                } else if (confirm('Nova versão disponível! Recarregar a página?')) {
-                  newWorker.postMessage({ type: 'SKIP_WAITING' });
-                  window.location.reload();
-                }
-              }
-            });
-          });
-        })
-        .catch(() => {
-          // Silently ignore - development mode without service worker
-        });
-    });
-  }
+  // This module is bundled after top-level awaits, so 'load' may already have
+  // fired by the time it runs; register then instead of waiting for it.
+  const start = () => registerServiceWorker({ version: VERSION_STRING });
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 </script>
 </body>
 </html>

@@ -10,7 +10,7 @@
  * Current application version (semantic versioning)
  * @constant {string}
  */
-export const VERSION = '0.28.19';
+export const VERSION = '0.28.24';
 
 /**
  * Build/release date

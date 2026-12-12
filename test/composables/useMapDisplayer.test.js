@@ -2,16 +2,16 @@
  * @jest-environment jsdom
  */
 
-// Mock maplibre-gl (package name - required by MapLibreDisplayer internals)
-let lastMapOptions = null;
+// Mock leaflet (package name - required by LeafletMapDisplayer internals)
+let lastMapCenter = null;
 const mockMapInstance = {
-  setCenter: jest.fn(),
-  jumpTo: jest.fn(),
-  resize: jest.fn(),
-  addControl: jest.fn(),
-  on: jest.fn((event, cb) => { if (event === 'load') cb(); }),
+  setView: jest.fn((center) => { lastMapCenter = center; return mockMapInstance; }),
+  panTo: jest.fn(),
+  invalidateSize: jest.fn(),
+  on: jest.fn(),
+  remove: jest.fn(),
 };
-const mockMarkerInstance = { setLngLat: jest.fn().mockReturnThis(), addTo: jest.fn() };
+const mockMarkerInstance = { setLatLng: jest.fn().mockReturnThis(), addTo: jest.fn().mockReturnThis() };
 const setCoordinatesMock = jest.fn();
 const fetchAddressMock = jest.fn();
 const getLatestLocationSnapshotMock = jest.fn();
@@ -21,20 +21,19 @@ const mockSnapshotSubscribe = jest.fn((listener) => {
   capturedSnapshotListener = listener;
   return mockSnapshotUnsubscribe;
 });
-const mapConstructorMock = jest.fn((options) => {
-  lastMapOptions = options;
-  return mockMapInstance;
-});
+const mapConstructorMock = jest.fn(() => mockMapInstance);
 
-const mapLibreMock = {
-  Map: mapConstructorMock,
-  Marker: jest.fn(() => mockMarkerInstance),
-  NavigationControl: jest.fn(),
+const leafletMock = {
+  map: mapConstructorMock,
+  tileLayer: jest.fn(() => ({ addTo: jest.fn() })),
+  marker: jest.fn(() => mockMarkerInstance),
+  divIcon: jest.fn(() => ({})),
+  control: { zoom: jest.fn(() => ({ addTo: jest.fn() })) },
 };
-jest.unstable_mockModule('maplibre-gl', () => ({
+jest.unstable_mockModule('leaflet', () => ({
   __esModule: true,
-  default: mapLibreMock,
-  ...mapLibreMock,
+  default: leafletMock,
+  ...leafletMock,
 }));
 
 // Mock vue lifecycle hooks (package name)
@@ -75,7 +74,7 @@ describe('useMapDisplayer', () => {
       latitude: undefined,
       longitude: undefined,
     };
-    lastMapOptions = null;
+    lastMapCenter = null;
 
     mockPosSubscribe = jest.fn((obs) => { capturedPosObserver = obs; });
     mockPosUnsubscribe = jest.fn();
@@ -89,12 +88,13 @@ describe('useMapDisplayer', () => {
       get longitude() { return positionManagerState.longitude; },
     });
 
-    mockMapInstance.resize.mockClear();
-    mockMapInstance.setCenter.mockClear();
-    mockMapInstance.jumpTo.mockClear();
+    mockMapInstance.invalidateSize.mockClear();
+    mockMapInstance.panTo.mockClear();
+    mockMapInstance.setView.mockClear();
+    leafletMock.marker.mockClear();
     mockMapInstance.on.mockClear();
-    mockMapInstance.on.mockImplementation((event, cb) => { if (event === 'load') cb(); });
-    mockMarkerInstance.setLngLat.mockClear();
+    mockMapInstance.remove.mockClear();
+    mockMarkerInstance.setLatLng.mockClear();
     mapConstructorMock.mockClear();
     setCoordinatesMock.mockClear();
     fetchAddressMock.mockReset();
@@ -170,74 +170,8 @@ describe('useMapDisplayer', () => {
 
       await mountedCb();
 
-      expect(lastMapOptions?.center).toEqual([-46.63331, -23.55052]);
+      expect(lastMapCenter).toEqual([-23.55052, -46.63331]);
       expect(getLatestLocationSnapshotMock).not.toHaveBeenCalled();
-    });
-
-    it('opens on the current location at street level with OSM tiles', async () => {
-      positionManagerState.latitude = -23.55052;
-      positionManagerState.longitude = -46.63331;
-
-      result = useMapDisplayer({
-        locationSnapshotRepository: {
-          getLatestLocationSnapshot: getLatestLocationSnapshotMock,
-          subscribe: mockSnapshotSubscribe,
-        },
-      });
-
-      await mountedCb();
-
-      expect(lastMapOptions?.center).toEqual([-46.63331, -23.55052]);
-      expect(lastMapOptions?.zoom).toBe(16);
-      expect(lastMapOptions?.style?.sources?.osm?.tiles).toEqual([
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      ]);
-    });
-
-    it('jumps to street level on the first position when it opened on the fallback', async () => {
-      result = useMapDisplayer({
-        locationSnapshotRepository: {
-          getLatestLocationSnapshot: getLatestLocationSnapshotMock,
-          subscribe: mockSnapshotSubscribe,
-        },
-      });
-
-      await mountedCb();
-      expect(lastMapOptions?.zoom).toBe(3);
-
-      capturedPosObserver.update({ latitude: -22.9068, longitude: -43.1729 });
-
-      expect(mockMapInstance.jumpTo).toHaveBeenCalledWith({ center: [-43.1729, -22.9068], zoom: 16 });
-    });
-
-    it('returns to the saved location when GPS has not reported yet', async () => {
-      getLatestLocationSnapshotMock.mockResolvedValue({
-        latitude: -23.55052,
-        longitude: -46.63331,
-        timestamp: Date.now(),
-        address: null,
-      });
-      fetchAddressMock.mockResolvedValue({});
-
-      result = useMapDisplayer({
-        createReverseGeocoder: () => ({
-          setCoordinates: setCoordinatesMock,
-          fetchAddress: fetchAddressMock,
-        }),
-        locationSnapshotRepository: {
-          getLatestLocationSnapshot: getLatestLocationSnapshotMock,
-          subscribe: mockSnapshotSubscribe,
-        },
-      });
-
-      await mountedCb();
-      const clickHandler = mockMapInstance.on.mock.calls.find(([event]) => event === 'click')?.[1];
-      clickHandler({ lngLat: { lat: -22.97196, lng: -43.18254 } });
-      mockMapInstance.setCenter.mockClear();
-
-      result.returnToLivePosition();
-
-      expect(mockMapInstance.setCenter).toHaveBeenCalledWith([-46.63331, -23.55052]);
     });
 
     it('falls back to the persisted snapshot when no live position exists yet', async () => {
@@ -268,10 +202,40 @@ describe('useMapDisplayer', () => {
       await mountedCb();
 
       expect(getLatestLocationSnapshotMock).toHaveBeenCalledTimes(1);
-      expect(lastMapOptions?.center).toEqual([-46.63331, -23.55052]);
+      expect(lastMapCenter).toEqual([-23.55052, -46.63331]);
       expect(result.street.value).toBe('Rua Elói Cerqueira');
       expect(result.neighborhood.value).toBe('Belém');
       expect(result.city.value).toBe('São Paulo');
+    });
+
+    it('returns to the saved location when GPS has not reported yet', async () => {
+      getLatestLocationSnapshotMock.mockResolvedValue({
+        latitude: -23.55052,
+        longitude: -46.63331,
+        timestamp: Date.now(),
+        address: null,
+      });
+      fetchAddressMock.mockResolvedValue({});
+
+      result = useMapDisplayer({
+        createReverseGeocoder: () => ({
+          setCoordinates: setCoordinatesMock,
+          fetchAddress: fetchAddressMock,
+        }),
+        locationSnapshotRepository: {
+          getLatestLocationSnapshot: getLatestLocationSnapshotMock,
+          subscribe: mockSnapshotSubscribe,
+        },
+      });
+
+      await mountedCb();
+      const clickHandler = mockMapInstance.on.mock.calls.find(([event]) => event === 'click')?.[1];
+      clickHandler({ latlng: { lat: -22.97196, lng: -43.18254 } });
+      mockMapInstance.panTo.mockClear();
+
+      result.returnToLivePosition();
+
+      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-23.55052, -46.63331]);
     });
 
     it('does not let a slower snapshot override a live position that arrives first', async () => {
@@ -307,7 +271,7 @@ describe('useMapDisplayer', () => {
       });
       await mountPromise;
 
-      expect(lastMapOptions?.center).toEqual([-46.63331, -23.55052]);
+      expect(lastMapCenter).toEqual([-23.55052, -46.63331]);
       expect(result.city.value).not.toBe('Salvador');
     });
 
@@ -333,7 +297,7 @@ describe('useMapDisplayer', () => {
       resolveSnapshot(null);
 
       await expect(mountPromise).resolves.toBeUndefined();
-      expect(lastMapOptions).toBeNull();
+      expect(lastMapCenter).toBeNull();
     });
   });
 
@@ -341,16 +305,25 @@ describe('useMapDisplayer', () => {
   describe('position observer', () => {
     beforeEach(async () => { await mountedCb(); });
 
-    it('forwards coordinates to updatePosition', () => {
+    it('opens on Brazil without a marker when no position is known yet', () => {
+      expect(mockMapInstance.setView).toHaveBeenCalledWith([-15.793889, -47.882778], 4);
+      expect(leafletMock.marker).not.toHaveBeenCalled();
+    });
+
+    it('moves to the first position at city zoom, then only pans', () => {
       capturedPosObserver.update({ latitude: -22.9068, longitude: -43.1729 });
+      expect(mockMapInstance.setView).toHaveBeenLastCalledWith([-22.9068, -43.1729], 11);
+      expect(mockMapInstance.panTo).not.toHaveBeenCalled();
+
       capturedPosObserver.update({ latitude: -22.9035, longitude: -43.2096 });
-      expect(mockMapInstance.setCenter).toHaveBeenCalledWith([-43.2096, -22.9035]);
+      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-22.9035, -43.2096]);
     });
 
     it('skips update when coordinates are null', () => {
+      mockMapInstance.setView.mockClear();
       capturedPosObserver.update({ latitude: null, longitude: null });
-      expect(mockMapInstance.setCenter).not.toHaveBeenCalled();
-      expect(mockMapInstance.jumpTo).not.toHaveBeenCalled();
+      expect(mockMapInstance.panTo).not.toHaveBeenCalled();
+      expect(mockMapInstance.setView).not.toHaveBeenCalled();
     });
   });
 
@@ -404,7 +377,7 @@ describe('useMapDisplayer', () => {
 
     function triggerMapClick(lat, lon) {
       const clickHandler = mockMapInstance.on.mock.calls.find(([event]) => event === 'click')?.[1];
-      clickHandler({ lngLat: { lat, lng: lon } });
+      clickHandler({ latlng: { lat, lng: lon } });
     }
 
     it('switches to manual mode and reverse geocodes the clicked point', async () => {
@@ -425,7 +398,7 @@ describe('useMapDisplayer', () => {
       expect(setCoordinatesMock).toHaveBeenCalledWith(-23.55052, -46.63331);
       expect(fetchAddressMock).toHaveBeenCalledTimes(1);
       // First position on a map opened on the fallback: zooms in on it.
-      expect(mockMapInstance.jumpTo).toHaveBeenCalledWith({ center: [-46.63331, -23.55052], zoom: 16 });
+      expect(mockMapInstance.setView).toHaveBeenLastCalledWith([-23.55052, -46.63331], 11);
       expect(result.street.value).toBe('Praça da Sé');
       expect(result.neighborhood.value).toBe('Centro Histórico');
       expect(result.city.value).toBe('São Paulo');
@@ -445,15 +418,15 @@ describe('useMapDisplayer', () => {
       triggerMapClick(-22.97196, -43.18254);
       await Promise.resolve();
 
-      mockMapInstance.setCenter.mockClear();
+      mockMapInstance.panTo.mockClear();
       capturedPosObserver.update({ latitude: -22.9035, longitude: -43.2096 });
 
-      expect(mockMapInstance.setCenter).not.toHaveBeenCalled();
+      expect(mockMapInstance.panTo).not.toHaveBeenCalled();
 
       result.returnToLivePosition();
 
       expect(result.isManualMode.value).toBe(false);
-      expect(mockMapInstance.setCenter).toHaveBeenCalledWith([-43.2096, -22.9035]);
+      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-22.9035, -43.2096]);
     });
 
     it('keeps the selected coordinates and exposes an error when reverse geocoding fails', async () => {
@@ -480,6 +453,10 @@ describe('useMapDisplayer', () => {
 
     it('unsubscribes from the location snapshot repository', () => {
       expect(mockSnapshotUnsubscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the Leaflet map', () => {
+      expect(mockMapInstance.remove).toHaveBeenCalledTimes(1);
     });
   });
 });

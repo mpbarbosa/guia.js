@@ -60,6 +60,7 @@ describe('LocationMap.vue', () => {
     mockMap.setView.mockClear();
     mockMap.panTo.mockClear();
     mockMap.remove.mockClear();
+    mockMarker.setLatLng.mockClear();
     jest.spyOn(repository, 'subscribe').mockImplementation((l: Listener) => {
       listener = l;
       return jest.fn();
@@ -111,6 +112,81 @@ describe('LocationMap.vue', () => {
 
     wrapper.unmount();
     expect(mockMap.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a snapshot older than the one shown', async () => {
+    jest.spyOn(repository, 'getLatestLocationSnapshot').mockResolvedValue(snapshot);
+    const wrapper = mount(LocationMap, { attachTo: document.body });
+    await flush();
+
+    listener?.({ ...snapshot, timestamp: snapshot.timestamp - 60_000, latitude: -10, longitude: -40 });
+    await flush();
+
+    expect(mockMap.panTo).not.toHaveBeenCalled();
+    expect(mockMarker.setLatLng).not.toHaveBeenCalledWith([-10, -40]);
+
+    wrapper.unmount();
+  });
+
+  it('keeps a live update when the slower initial read returns an older snapshot', async () => {
+    let resolveRead: (value: CachedLocationSnapshot | null) => void = () => undefined;
+    jest.spyOn(repository, 'getLatestLocationSnapshot').mockReturnValue(
+      new Promise((resolve) => { resolveRead = resolve; })
+    );
+    const wrapper = mount(LocationMap, { attachTo: document.body });
+    await flush();
+
+    const live = { ...snapshot, timestamp: snapshot.timestamp + 60_000, latitude: -22.9, longitude: -43.2 };
+    listener?.(live);
+    await flush();
+    resolveRead(snapshot);
+    await flush();
+
+    expect(MapCtor).toHaveBeenCalledTimes(1);
+    expect(mockMap.setView).toHaveBeenCalledWith([-22.9, -43.2], 16);
+    expect(mockMap.setView).not.toHaveBeenCalledWith([snapshot.latitude, snapshot.longitude], expect.anything());
+    expect(mockMap.panTo).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+
+  it('offers a retry when the saved snapshot cannot be read, and shows the map once it loads', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const read = jest.spyOn(repository, 'getLatestLocationSnapshot')
+      .mockRejectedValueOnce(new Error('IndexedDB unavailable'))
+      .mockResolvedValueOnce(snapshot);
+    const wrapper = mount(LocationMap, { attachTo: document.body });
+    await flush();
+
+    expect(wrapper.text()).toContain('Não foi possível carregar a última localização salva.');
+    expect(wrapper.text()).not.toContain('Aguardando localização...');
+    expect(MapCtor).not.toHaveBeenCalled();
+
+    await wrapper.get('[data-testid="location-map-retry"]').trigger('click');
+    await flush();
+
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-testid="location-map-retry"]').exists()).toBe(false);
+    expect(MapCtor).toHaveBeenCalledTimes(1);
+    expect(wrapper.get('[data-testid="home-location-map"]').isVisible()).toBe(true);
+
+    wrapper.unmount();
+  });
+
+  it('clears the read error when a live update arrives', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(repository, 'getLatestLocationSnapshot').mockRejectedValue(new Error('IndexedDB unavailable'));
+    const wrapper = mount(LocationMap, { attachTo: document.body });
+    await flush();
+    expect(wrapper.find('[data-testid="location-map-retry"]').exists()).toBe(true);
+
+    listener?.(snapshot);
+    await flush();
+
+    expect(wrapper.find('[data-testid="location-map-retry"]').exists()).toBe(false);
+    expect(MapCtor).toHaveBeenCalledTimes(1);
+
+    wrapper.unmount();
   });
 
   it('falls back to a link when the map cannot be created', async () => {

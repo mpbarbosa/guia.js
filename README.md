@@ -44,6 +44,7 @@ A single-page web application (SPA) for tourist guidance, built on top of the [g
 - ♿ **Accessibility** - WCAG 2.1 compliant with ARIA support
 - 🔧 **Coordinate Converter** - Secondary utility: convert coordinates to addresses
 - 🗺️ **Interactive Maps Tab** - Follows live GPS by default, supports temporary manual point inspection on map click, and offers an explicit return-to-GPS control
+- 📌 **Home Location Map** - A street-level OpenStreetMap map of the current location sits right under the full address on the home page
 
 ### ✨ Highlighted Features
 
@@ -96,6 +97,15 @@ Automatically displays metropolitan region context for municipalities in metropo
 - Extracted from Nominatim `county` field
 - Supports 9 major Brazilian metropolitan regions
 - 77 comprehensive tests ensuring reliability
+
+#### 📌 Home Location Map
+
+The home page's location card shows a small Leaflet map with a marker, at street zoom (16), directly under the full address ("Endereço"). On phones it sits between the address and the coordinates; from 640px up it is a full-width row under the address, coordinates and IBGE fields.
+
+- **Same source as the address**: the map follows the saved location snapshot (`LocationSnapshotRepository`), so the marker and the address text always show the same place. Both keep the newest snapshot by timestamp, so a slow initial read or a late update from another tab cannot move them back.
+- **Scrolls with the page**: the mouse wheel and a one-finger drag scroll the page rather than the map; the +/− buttons and pinch zoom it. The full interactive map stays on the Maps tab (`#/map`).
+- **States**: "Aguardando localização..." until a position is known; "Não foi possível carregar a última localização salva." with a **Tentar novamente** button if the saved snapshot cannot be read; "Mapa indisponível" with a link to `#/map` if the map cannot be created.
+- **Tiles**: standard OpenStreetMap tiles with the required attribution, loaded as images (covered by the CSP's `img-src https:`).
 
 #### 🗺️ State Abbreviation Display
 

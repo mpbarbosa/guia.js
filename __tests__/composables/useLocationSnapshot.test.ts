@@ -124,6 +124,60 @@ describe('useLocationSnapshot', () => {
     expect(wrapper.get('[data-testid="sidra"]').text()).toBe('São Paulo — SP');
   });
 
+  it('keeps a live update when the slower initial read returns an older snapshot', async () => {
+    let resolveRead: (value: CachedLocationSnapshot | null) => void = () => undefined;
+    jest.spyOn(locationSnapshotRepository, 'getLatestLocationSnapshot').mockReturnValue(
+      new Promise((resolve) => { resolveRead = resolve; })
+    );
+    const wrapper = await mountHarness();
+
+    listener?.(createSnapshot({ timestamp: 1717196460000 }, { displayText: 'Rua Nova, 10' }));
+    await nextTick();
+    resolveRead(createSnapshot());
+    await flushComposableEffects();
+
+    expect(wrapper.get('[data-testid="address"]').text()).toBe(`Rua Nova, 10${SNAPSHOT_SUFFIX}`);
+  });
+
+  it('keeps a live update when the slower initial read finds nothing', async () => {
+    let resolveRead: (value: CachedLocationSnapshot | null) => void = () => undefined;
+    jest.spyOn(locationSnapshotRepository, 'getLatestLocationSnapshot').mockReturnValue(
+      new Promise((resolve) => { resolveRead = resolve; })
+    );
+    const wrapper = await mountHarness();
+
+    listener?.(createSnapshot());
+    await nextTick();
+    resolveRead(null);
+    await flushComposableEffects();
+
+    expect(wrapper.get('[data-testid="address"]').text()).toBe(`Av. Paulista, 1000${SNAPSHOT_SUFFIX}`);
+  });
+
+  it('ignores a broadcast older than the snapshot shown', async () => {
+    jest.spyOn(locationSnapshotRepository, 'getLatestLocationSnapshot').mockResolvedValue(createSnapshot());
+    const wrapper = await mountHarness();
+
+    listener?.(createSnapshot({ timestamp: 1717196340000 }, { displayText: 'Rua Antiga, 1' }));
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="address"]').text()).toBe(`Av. Paulista, 1000${SNAPSHOT_SUFFIX}`);
+  });
+
+  it('logs a failed read and keeps waiting for a live update', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(locationSnapshotRepository, 'getLatestLocationSnapshot').mockRejectedValue(new Error('IndexedDB unavailable'));
+    const wrapper = await mountHarness();
+
+    expect(consoleError).toHaveBeenCalled();
+    expect(wrapper.get('[data-testid="address"]').text()).toBe(WAITING_LABEL);
+
+    listener?.(createSnapshot());
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="address"]').text()).toBe(`Av. Paulista, 1000${SNAPSHOT_SUFFIX}`);
+  });
+
   it('calls unsubscribe on unmount', async () => {
     const wrapper = await mountHarness();
 

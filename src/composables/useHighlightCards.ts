@@ -33,6 +33,12 @@ export function useHighlightCards() {
   const bairro = computed(() => normalizedBairro.value ?? normalizedDistrito.value ?? '—');
   const logradouro = computed(() => normalizeDisplayField(address.value?.logradouro) ?? '—');
   const regiaoMetropolitana = computed(() => address.value?.regiaoMetropolitana?.trim() || null);
+  /**
+   * Reference place (POI) the position resolved to, e.g. a shop or restaurant.
+   * Null when there is none — the fourth card is only shown when this is set.
+   * Never used as the logradouro.
+   */
+  const referencePlace = computed(() => normalizeDisplayField(address.value?.referencePlaceName));
 
   async function loadSnapshot(): Promise<void> {
     snapshot.value = await locationSnapshotRepository.getLatestLocationSnapshot();
@@ -50,5 +56,5 @@ export function useHighlightCards() {
     unsubscribe = null;
   });
 
-  return { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana };
+  return { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana, referencePlace };
 }

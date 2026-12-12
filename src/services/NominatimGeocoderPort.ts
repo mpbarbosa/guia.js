@@ -21,6 +21,8 @@ import type {
 	ReverseGeocoder,
 } from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js';
 import { NOMINATIM_API_BASE } from '../config/defaults.js';
+import { VALID_REF_PLACE_CLASSES } from '../data/ReferencePlace.js';
+import type { GeoAddressReferencePlace } from '../types/nominatim.js';
 import { debug, warn } from '../utils/logger.js';
 
 /** Subset of fields returned inside the `address` object of a Nominatim response. */
@@ -48,6 +50,12 @@ interface NominatimAddressObject {
 interface NominatimResponse {
 	place_id?: number;
 	display_name?: string;
+	/** OSM feature class of the matched object (e.g. 'amenity', 'highway'). */
+	class?: string;
+	/** OSM feature type of the matched object (e.g. 'restaurant'). */
+	type?: string;
+	/** Name of the matched object (the POI name when it is a POI). */
+	name?: string;
 	address?: NominatimAddressObject;
 	error?: string;
 }
@@ -69,6 +77,17 @@ function extractStateCode(iso3166: string | undefined): string | null {
 	if (!iso3166) return null;
 	const m = iso3166.match(/^BR-([A-Z]{2})$/);
 	return m ? m[1] : null;
+}
+
+/**
+ * Returns the matched OSM object as a reference place when it is a named POI
+ * of a class ReferencePlace recognises (shop, amenity, …) — never a street.
+ */
+function extractReferencePlace(data: NominatimResponse): GeoAddressReferencePlace | null {
+	const name = data.name?.trim();
+	if (!name || !data.class || !VALID_REF_PLACE_CLASSES.includes(data.class)) return null;
+	if (name === data.address?.road?.trim()) return null;
+	return { name, class: data.class, type: data.type ?? null };
 }
 
 function mapNominatimAddressToGeoAddress(addr: NominatimAddressObject): GeoAddress {
@@ -154,7 +173,10 @@ class NominatimGeocoderPort implements ReverseGeocoder {
 			};
 		}
 
-		const geoAddress = mapNominatimAddressToGeoAddress(data.address);
+		const geoAddress = {
+			...mapNominatimAddressToGeoAddress(data.address),
+			referencePlace: extractReferencePlace(data),
+		};
 		debug('(NominatimGeocoderPort) Resolved:', geoAddress);
 		return geoAddress;
 	}

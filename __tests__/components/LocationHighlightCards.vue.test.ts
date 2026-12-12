@@ -123,6 +123,33 @@ describe('LocationHighlightCards.vue', () => {
     expect(wrapper.get('#bairro-value').text()).toBe('MILHO VERDE');
   });
 
+  it('does not render the reference-place card when there is no reference place', () => {
+    expect(wrapper.find('#referencia-label').exists()).toBe(false);
+    expect(wrapper.findAll('div.highlight-card').length).toBe(3);
+  });
+
+  it('adds a fourth "Referência" card for a reference place and keeps the logradouro', async () => {
+    emitSnapshot({
+      municipio: 'São Paulo',
+      bairro: 'Belenzinho',
+      logradouro: 'Rua Júlio de Castilhos',
+      referencePlaceName: 'Sou Ice Belenzinho',
+    });
+    await nextTick();
+
+    const cards = wrapper.findAll('div.highlight-card');
+    expect(cards.length).toBe(4);
+    expect(cards[3].attributes('role')).toBe('region');
+    expect(cards[3].attributes('aria-labelledby')).toBe('referencia-label');
+    expect(wrapper.get('#referencia-label').text()).toBe('Referência');
+    expect(wrapper.get('#referencia-value').text()).toBe('SOU ICE BELENZINHO');
+    expect(wrapper.get('#logradouro-value').text()).toBe('RUA JÚLIO DE CASTILHOS');
+
+    const section = wrapper.get('section.location-highlights');
+    expect(section.classes()).toEqual(expect.arrayContaining(['md:grid-cols-2', 'xl:grid-cols-4']));
+    expect(section.classes()).not.toContain('md:grid-cols-3');
+  });
+
   it('renders the "Logradouro" card with correct labels and values', () => {
     const logradouroLabel = wrapper.get('#logradouro-label');
     expect(logradouroLabel.text()).toBe('Logradouro');

@@ -66,9 +66,26 @@ describe('AwsAddressExtractor', () => {
 			expect(ex.enderecoPadronizado.siglaUF).toBe('SP');
 		});
 
-		test('logradouro is parsed from label first segment', () => {
+		test('POI name in label first segment is the reference place, not the logradouro', () => {
 			const ex = new AwsAddressExtractor(sampleAwsResponse);
-			expect(ex.enderecoPadronizado.logradouro).toBe('Movelstore');
+			expect(ex.enderecoPadronizado.logradouro).toBeNull();
+			expect(ex.enderecoPadronizado.referencePlace?.name).toBe('Movelstore');
+		});
+
+		test('POI + street label → street is the logradouro, POI the reference place', () => {
+			const data = {
+				address: {
+					label: 'Sou Ice Belenzinho, Rua Júlio de Castilhos 922, Belém, São Paulo, 03059-005, BRA',
+					addressNumber: '922',
+					neighborhood: 'Belenzinho',
+					municipality: 'São Paulo',
+				},
+			};
+			const ex = new AwsAddressExtractor(data);
+			expect(ex.enderecoPadronizado.logradouro).toBe('Rua Júlio de Castilhos');
+			expect(ex.enderecoPadronizado.numero).toBe('922');
+			expect(ex.enderecoPadronizado.bairro).toBe('Belenzinho');
+			expect(ex.enderecoPadronizado.referencePlace?.name).toBe('Sou Ice Belenzinho');
 		});
 
 		test('numero is null (AWS does not provide house number)', () => {

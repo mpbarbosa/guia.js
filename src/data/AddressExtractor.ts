@@ -11,7 +11,7 @@
 
 import BrazilianStandardAddress from './BrazilianStandardAddress.js';
 import ReferencePlace from './ReferencePlace.js';
-import type { NominatimAddress, NominatimResponse, OsmElement } from '../types/nominatim.js';
+import type { GeoAddressReferencePlace, NominatimAddress, NominatimResponse, OsmElement } from '../types/nominatim.js';
 
 /** Brazilian state full names → two-letter UF abbreviations. Used as a fallback
  *  when the geocoding provider does not supply a state_code or ISO3166-2-lvl4 field. */
@@ -190,6 +190,17 @@ class NominatimAddressExtractor extends AddressExtractor {
 
 		if (isOsmElement) {
 			this.enderecoPadronizado.referencePlace = new ReferencePlace(this.data as OsmElement);
+		} else {
+			// Flat GeoAddress: the local geocoder ports (AwsGeocoderPort,
+			// NominatimGeocoderPort) attach the POI as `referencePlace`.
+			const ref = this.data.referencePlace as GeoAddressReferencePlace | null | undefined;
+			if (ref && typeof ref.name === 'string' && ref.name.trim() !== '') {
+				this.enderecoPadronizado.referencePlace = new ReferencePlace({
+					name: ref.name.trim(),
+					...(ref.class ? { class: ref.class } : {}),
+					...(ref.type ? { type: ref.type } : {}),
+				});
+			}
 		}
 	}
 }

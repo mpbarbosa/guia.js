@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import MapLibreDisplayer from '../html/MapLibreDisplayer.js';
+import MapLibreDisplayer, { OSM_RASTER_STYLE, STREET_ZOOM } from '../html/MapLibreDisplayer.js';
 import PositionManager from '../core/PositionManager.js';
 import { createReverseGeocoderService } from '../services/ReverseGeocoder.js';
 import locationSnapshotRepository, {
@@ -147,7 +147,12 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
   };
 
   onMounted(async () => {
-    const currentDisplayer = new MapLibreDisplayer(MAP_CONTAINER_ID, '');
+    // Street-level OSM tiles: the map opens on the current location, close
+    // enough to read the streets around it.
+    const currentDisplayer = new MapLibreDisplayer(MAP_CONTAINER_ID, '', {
+      style: OSM_RASTER_STYLE,
+      zoom: STREET_ZOOM,
+    });
     displayer = currentDisplayer;
     currentDisplayer.onMapClick(handleManualMapSelection);
 
@@ -180,6 +185,9 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
         activePositionSource.value === 'live' &&
         snapshot
       ) {
+        // The last saved location is the best "current location" until GPS
+        // reports again; "Usar localização atual" returns here too.
+        latestLivePosition = { latitude: snapshot.latitude, longitude: snapshot.longitude };
         currentDisplayer.updatePosition(snapshot.latitude, snapshot.longitude);
         applySnapshotAddress(snapshot.address);
       }

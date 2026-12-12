@@ -1,12 +1,12 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
-import MapLibreDisplayer, { OSM_RASTER_STYLE } from '../html/MapLibreDisplayer.js';
+import MapLibreDisplayer, { OSM_RASTER_STYLE, STREET_ZOOM } from '../html/MapLibreDisplayer.js';
 import locationSnapshotRepository, {
   type LocationSnapshotRepository,
 } from '../services/LocationSnapshotRepository.js';
 import type { CachedLocationSnapshot } from '../services/OfflineCacheService.js';
 
 /** Street-level zoom: a few blocks around the user's position. */
-export const LOCATION_MAP_ZOOM = 16;
+export const LOCATION_MAP_ZOOM = STREET_ZOOM;
 
 interface UseLocationMapOptions {
   locationSnapshotRepository?: Pick<LocationSnapshotRepository, 'getLatestLocationSnapshot' | 'subscribe'>;

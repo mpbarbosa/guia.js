@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 
 // Mock maplibre-gl and its classes
 const setCenter = jest.fn();
+const jumpTo = jest.fn();
 const addTo = jest.fn();
 const setLngLat = jest.fn().mockReturnValue({ addTo });
 const resize = jest.fn();
@@ -19,6 +20,7 @@ const NavigationControlMock = jest.fn();
 
 const MapMock = jest.fn().mockImplementation(() => ({
   setCenter,
+  jumpTo,
   resize,
   addControl,
   on,
@@ -61,6 +63,7 @@ describe('MapLibreDisplayer', () => {
     document.body.appendChild(toggleBtn);
 
     setCenter.mockClear();
+    jumpTo.mockClear();
     setLngLat.mockClear();
     addTo.mockClear();
     resize.mockClear();
@@ -94,7 +97,7 @@ describe('MapLibreDisplayer', () => {
       expect(setLngLat).not.toHaveBeenCalled();
     });
 
-    it('sets center and creates marker if map is initialized and marker does not exist', () => {
+    it('jumps to the first position and creates marker if map is initialized and marker does not exist', () => {
       // Simulate map is initialized, marker is null
       // Force _map to be a MapMock instance
       // @ts-ignore
@@ -102,7 +105,7 @@ describe('MapLibreDisplayer', () => {
       // @ts-ignore
       displayer._marker = null;
       displayer.updatePosition(1, 2);
-      expect(setCenter).toHaveBeenCalledWith([2, 1]);
+      expect(jumpTo).toHaveBeenCalledWith({ center: [2, 1], zoom: 3 });
       expect(MarkerMock).toHaveBeenCalledWith({ color: '#2563eb' });
       expect(setLngLat).toHaveBeenCalledWith([2, 1]);
       expect(addTo).toHaveBeenCalled();
@@ -113,6 +116,8 @@ describe('MapLibreDisplayer', () => {
       displayer._map = new MapMock();
       // @ts-ignore
       displayer._marker = { setLngLat };
+      displayer.updatePosition(5, 6); // first position: jumpTo
+      setLngLat.mockClear();
       displayer.updatePosition(3, 4);
       expect(setCenter).toHaveBeenCalledWith([4, 3]);
       expect(setLngLat).toHaveBeenCalledWith([4, 3]);
@@ -141,7 +146,8 @@ describe('MapLibreDisplayer', () => {
       );
       expect(addControl).toHaveBeenCalledWith(expect.any(NavigationControlMock), 'top-right');
       expect(on).toHaveBeenCalledWith('load', expect.any(Function));
-      expect(MarkerMock).toHaveBeenCalled();
+      // No position yet: the map shows the fallback center without a marker.
+      expect(MarkerMock).not.toHaveBeenCalled();
       expect(getButtonText()).toBe('Esconder mapa');
       expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     });

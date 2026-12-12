@@ -6,6 +6,7 @@ const DEFAULT_ZOOM = 3;
 // Define shared mock instances at module level for access in tests
 const mockMapInstance = {
   setCenter: jest.fn(),
+  jumpTo: jest.fn(),
   resize: jest.fn(),
   addControl: jest.fn(),
   on: jest.fn((event, cb) => {
@@ -91,12 +92,23 @@ describe('MapLibreDisplayer', () => {
       expect(displayer._map).toBeNull();
     });
 
-    it('sets map center and creates marker on initialized map', () => {
+    it('jumps to the first position and creates marker on initialized map', () => {
       displayer._map = mockMapInstance;
       displayer._marker = null;
       displayer.updatePosition(1, 2);
-      expect(mockMapInstance.setCenter).toHaveBeenCalledWith([2, 1]);
+      expect(mockMapInstance.jumpTo).toHaveBeenCalledWith({ center: [2, 1], zoom: DEFAULT_ZOOM });
+      expect(mockMapInstance.setCenter).not.toHaveBeenCalled();
       expect(mockMapLibre.Marker).toHaveBeenCalledWith({ color: '#2563eb' });
+    });
+
+    it('keeps the zoom and only recenters on later positions', () => {
+      displayer._map = mockMapInstance;
+      displayer._marker = null;
+      displayer.updatePosition(1, 2);
+      mockMapInstance.jumpTo.mockClear();
+      displayer.updatePosition(5, 6);
+      expect(mockMapInstance.setCenter).toHaveBeenCalledWith([6, 5]);
+      expect(mockMapInstance.jumpTo).not.toHaveBeenCalled();
     });
 
     it('updates marker position if marker exists', () => {
@@ -275,11 +287,20 @@ describe('MapLibreDisplayer', () => {
       expect(mockMarkerInstance.setLngLat).toHaveBeenCalledWith([12, 11]);
     });
 
-    it('updates marker after map is initialized', () => {
-      displayer._toggle(); // open map
+    it('moves from the fallback to the first position and places the marker there', () => {
+      displayer._toggle(); // open map on the Brasília fallback
+      expect(mockMapLibre.Marker).not.toHaveBeenCalled();
       displayer.updatePosition(13, 14);
-      expect(mockMapInstance.setCenter).toHaveBeenCalledWith([14, 13]);
+      expect(mockMapInstance.jumpTo).toHaveBeenCalledWith({ center: [14, 13], zoom: DEFAULT_ZOOM });
       expect(mockMarkerInstance.setLngLat).toHaveBeenCalledWith([14, 13]);
+    });
+
+    it('uses the configured zoom for the first position after the fallback', () => {
+      const street = new MapLibreDisplayer('maplibre-map', 'map-toggle-btn', { zoom: 16 });
+      street.mount();
+      expect(mockMapLibre.Map).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 3 }));
+      street.updatePosition(13, 14);
+      expect(mockMapInstance.jumpTo).toHaveBeenCalledWith({ center: [14, 13], zoom: 16 });
     });
   });
 });

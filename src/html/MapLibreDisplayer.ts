@@ -31,6 +31,15 @@ const TILE_STYLE = 'https://demotiles.maplibre.org/style.json';
 /** Default zoom level when centering on the user's position. */
 const DEFAULT_ZOOM = 3;
 
+/** Street-level zoom: a few blocks around the user's position. */
+export const STREET_ZOOM = 16;
+
+/** Shown until the first position is known (Brasília). */
+const FALLBACK_CENTER = { lat: -15.793889, lon: -47.882778 };
+
+/** Zoom for the fallback center: the whole of Brazil. */
+const FALLBACK_ZOOM = 3;
+
 /**
  * Street-level raster style built on the standard OpenStreetMap tiles —
  * no API key required. The OSM tile usage policy requires the attribution,
@@ -61,7 +70,7 @@ const COOPERATIVE_GESTURES_LOCALE = {
 export interface MapLibreDisplayerOptions {
   /** Style URL or inline style. Defaults to the MapLibre demo tiles. */
   style?: string | StyleSpecification;
-  /** Zoom applied when the map is created. Defaults to 3. */
+  /** Zoom applied when the map centers on a known position. Defaults to 3. */
   zoom?: number;
   /**
    * Require Ctrl/⌘ + scroll to zoom and two fingers to pan, so a map embedded
@@ -131,12 +140,20 @@ export class MapLibreDisplayer {
    * @param {number} lon - Longitude in decimal degrees.
    */
   updatePosition(lat: number, lon: number): void {
+    const hadPosition = this._hasPosition();
     this._pendingLat = lat;
     this._pendingLon = lon;
 
     if (!this._map) return; // will be applied on first open
 
-    this._map.setCenter([lon, lat]);
+    if (hadPosition) {
+      // Keep whatever zoom the user chose.
+      this._map.setCenter([lon, lat]);
+    } else {
+      // The map was showing the fallback: move to the first known position
+      // at the zoom meant for it.
+      this._map.jumpTo({ center: [lon, lat], zoom: this._options.zoom ?? DEFAULT_ZOOM });
+    }
 
     if (this._marker) {
       this._marker.setLngLat([lon, lat]);
@@ -199,15 +216,20 @@ export class MapLibreDisplayer {
     }
   }
 
+  private _hasPosition(): boolean {
+    return this._pendingLat !== null && this._pendingLon !== null;
+  }
+
   private _initMap(): void {
-    const lat = this._pendingLat ?? -15.793889; // Brasília as fallback
-    const lon = this._pendingLon ?? -47.882778;
+    const hasPosition = this._hasPosition();
+    const lat = this._pendingLat ?? FALLBACK_CENTER.lat;
+    const lon = this._pendingLon ?? FALLBACK_CENTER.lon;
 
     this._map = new maplibregl.Map({
       container: this._mapContainerId,
       style: this._options.style ?? TILE_STYLE,
       center: [lon, lat],
-      zoom: this._options.zoom ?? DEFAULT_ZOOM,
+      zoom: hasPosition ? (this._options.zoom ?? DEFAULT_ZOOM) : FALLBACK_ZOOM,
       ...(this._options.cooperativeGestures
         ? { cooperativeGestures: true, locale: COOPERATIVE_GESTURES_LOCALE }
         : {}),
@@ -217,8 +239,9 @@ export class MapLibreDisplayer {
 
     this._map.on('load', () => {
       // updatePosition() may already have placed the marker before 'load'.
-      if (!this._marker) {
-        this._createMarker(this._pendingLat ?? lat, this._pendingLon ?? lon);
+      // No marker on the fallback center: it is not where the user is.
+      if (!this._marker && this._pendingLat !== null && this._pendingLon !== null) {
+        this._createMarker(this._pendingLat, this._pendingLon);
       }
     });
 

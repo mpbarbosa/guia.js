@@ -72,7 +72,7 @@ export function siblingModuleNameMapper() {
   const geocore = siblingDir('paraty_geocore.js');
   const geoservices = siblingDir('paraty_geoservices');
   const bessa = siblingDir('bessa_patterns.ts');
-  const cdn = 'https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.5';
+  const cdn = 'https://cdn\\.jsdelivr\\.net/gh/mpbarbosa/paraty_geoservices@v1\\.6\\.6';
   return {
     '^bessa_patterns\\.ts$': `${bessa}/src/index`,
     '^paraty_geocore\\.js$': `${geocore}/src/index`,

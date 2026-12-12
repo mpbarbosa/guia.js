@@ -17,7 +17,7 @@ import type { GeoPosition, GeoPositionError, GeoPositionOptions } from './provid
 import type {
 	GeolocationPermissionReader,
 	GeolocationPermissionState,
-} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.5/dist/esm/index.js';
+} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js';
 import { throttle } from '../utils/throttle';
 import type { ThrottledFunction } from '../utils/throttle';
 

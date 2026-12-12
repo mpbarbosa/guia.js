@@ -11,7 +11,7 @@ import {
 } from './config/defaults.js';
 
 import { GeoPosition } from 'paraty_geocore.js';
-import { GetCurrentPositionUseCase, WatchPositionUseCase } from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.5/dist/esm/index.js';
+import { GetCurrentPositionUseCase, WatchPositionUseCase } from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js';
 import ObserverSubject from './core/ObserverSubject.js';
 import PositionManager from './core/PositionManager.js';
 

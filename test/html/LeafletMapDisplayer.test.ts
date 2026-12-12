@@ -52,14 +52,49 @@ describe('LeafletMapDisplayer', () => {
   });
 
   describe('mount', () => {
-    it('creates a Leaflet map in the container, centred on Brasília without a position', () => {
+    it('creates a Leaflet map in the container, showing Brazil without a marker when there is no position', () => {
       displayer.mount();
       const map = internals(displayer)._map!;
 
       expect(mapContainer.classList.contains('leaflet-container')).toBe(true);
       expect(map.getCenter().lat).toBeCloseTo(BRASILIA[0], 5);
       expect(map.getCenter().lng).toBeCloseTo(BRASILIA[1], 5);
-      expect(map.getZoom()).toBe(11);
+      expect(map.getZoom()).toBe(4);
+      expect(markerCount(mapContainer)).toBe(0);
+    });
+
+    it('opens at city zoom on a known position', () => {
+      displayer.updatePosition(-23.5505, -46.6333);
+      displayer.mount();
+
+      expect(internals(displayer)._map!.getZoom()).toBe(11);
+    });
+
+    it('uses the zoom given in the options', () => {
+      const street = new LeafletMapDisplayer('location-map', '', { zoom: 16 });
+      street.updatePosition(-23.5505, -46.6333);
+      street.mount();
+
+      expect(internals(street)._map!.getZoom()).toBe(16);
+      street.destroy();
+    });
+
+    it('lets the page scroll over an embedded map', () => {
+      const embedded = new LeafletMapDisplayer('location-map', '', { embedded: true });
+      embedded.updatePosition(1, 2);
+      embedded.mount();
+      const map = internals(embedded)._map!;
+
+      expect(map.scrollWheelZoom.enabled()).toBe(false);
+      embedded.destroy();
+    });
+
+    it('reports whether the map exists', () => {
+      expect(displayer.isMounted()).toBe(false);
+      displayer.mount();
+      expect(displayer.isMounted()).toBe(true);
+      displayer.destroy();
+      expect(displayer.isMounted()).toBe(false);
     });
 
     it('centres on a position given before mounting', () => {
@@ -122,15 +157,28 @@ describe('LeafletMapDisplayer', () => {
       expect(markerCount(mapContainer)).toBe(0);
     });
 
-    it('pans to the new position and moves the one marker', () => {
+    it('moves from the fallback to the first position at the position zoom', () => {
+      displayer.mount();
+      const map = internals(displayer)._map!;
+      const setView = jest.spyOn(map, 'setView');
+
+      displayer.updatePosition(3, 4);
+
+      expect(setView).toHaveBeenCalledWith([3, 4], 11);
+      expect(markerCount(mapContainer)).toBe(1);
+    });
+
+    it('pans to later positions, keeping the zoom, and moves the one marker', () => {
       displayer.mount();
       const map = internals(displayer)._map!;
       const panTo = jest.spyOn(map, 'panTo');
 
       displayer.updatePosition(3, 4);
+      map.setZoom(14, { animate: false });
       displayer.updatePosition(5, 6);
 
       expect(panTo).toHaveBeenLastCalledWith([5, 6]);
+      expect(map.getZoom()).toBe(14);
       expect(markerCount(mapContainer)).toBe(1);
       expect(internals(displayer)._marker!.getLatLng()).toEqual(L.latLng(5, 6));
     });
@@ -201,7 +249,8 @@ describe('LeafletMapDisplayer', () => {
 
       expect(mapContainer.hidden).toBe(false);
       expect(internals(displayer)._map).not.toBeNull();
-      expect(markerCount(mapContainer)).toBe(1);
+      // No position yet: no marker on the fallback center.
+      expect(markerCount(mapContainer)).toBe(0);
       expect(buttonText()).toBe('Esconder mapa');
       expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     });

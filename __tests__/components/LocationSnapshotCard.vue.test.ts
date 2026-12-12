@@ -3,7 +3,7 @@
  */
 import { jest } from '@jest/globals';
 import { nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
+import { mount as baseMount } from '@vue/test-utils';
 import LocationSnapshotCard from '../../src/components/LocationSnapshotCard.vue';
 import locationSnapshotRepository from '../../src/services/LocationSnapshotRepository';
 
@@ -17,6 +17,10 @@ const persistedSnapshot = {
     siglaUF: 'UF',
   },
 };
+
+// The map has its own spec (LocationMap.vue.test.ts); jsdom has no WebGL.
+const mount = (component: Parameters<typeof baseMount>[0]) =>
+  baseMount(component, { global: { stubs: { LocationMap: true } } });
 
 async function flushComposableEffects(): Promise<void> {
   await Promise.resolve();

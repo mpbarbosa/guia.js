@@ -90,6 +90,8 @@ describe('useMapDisplayer', () => {
 
     mockMapInstance.invalidateSize.mockClear();
     mockMapInstance.panTo.mockClear();
+    mockMapInstance.setView.mockClear();
+    leafletMock.marker.mockClear();
     mockMapInstance.on.mockClear();
     mockMapInstance.remove.mockClear();
     mockMarkerInstance.setLatLng.mockClear();
@@ -206,6 +208,36 @@ describe('useMapDisplayer', () => {
       expect(result.city.value).toBe('São Paulo');
     });
 
+    it('returns to the saved location when GPS has not reported yet', async () => {
+      getLatestLocationSnapshotMock.mockResolvedValue({
+        latitude: -23.55052,
+        longitude: -46.63331,
+        timestamp: Date.now(),
+        address: null,
+      });
+      fetchAddressMock.mockResolvedValue({});
+
+      result = useMapDisplayer({
+        createReverseGeocoder: () => ({
+          setCoordinates: setCoordinatesMock,
+          fetchAddress: fetchAddressMock,
+        }),
+        locationSnapshotRepository: {
+          getLatestLocationSnapshot: getLatestLocationSnapshotMock,
+          subscribe: mockSnapshotSubscribe,
+        },
+      });
+
+      await mountedCb();
+      const clickHandler = mockMapInstance.on.mock.calls.find(([event]) => event === 'click')?.[1];
+      clickHandler({ latlng: { lat: -22.97196, lng: -43.18254 } });
+      mockMapInstance.panTo.mockClear();
+
+      result.returnToLivePosition();
+
+      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-23.55052, -46.63331]);
+    });
+
     it('does not let a slower snapshot override a live position that arrives first', async () => {
       let resolveSnapshot;
       getLatestLocationSnapshotMock.mockImplementation(
@@ -273,14 +305,25 @@ describe('useMapDisplayer', () => {
   describe('position observer', () => {
     beforeEach(async () => { await mountedCb(); });
 
-    it('forwards coordinates to updatePosition', () => {
+    it('opens on Brazil without a marker when no position is known yet', () => {
+      expect(mockMapInstance.setView).toHaveBeenCalledWith([-15.793889, -47.882778], 4);
+      expect(leafletMock.marker).not.toHaveBeenCalled();
+    });
+
+    it('moves to the first position at city zoom, then only pans', () => {
       capturedPosObserver.update({ latitude: -22.9068, longitude: -43.1729 });
-      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-22.9068, -43.1729]);
+      expect(mockMapInstance.setView).toHaveBeenLastCalledWith([-22.9068, -43.1729], 11);
+      expect(mockMapInstance.panTo).not.toHaveBeenCalled();
+
+      capturedPosObserver.update({ latitude: -22.9035, longitude: -43.2096 });
+      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-22.9035, -43.2096]);
     });
 
     it('skips update when coordinates are null', () => {
+      mockMapInstance.setView.mockClear();
       capturedPosObserver.update({ latitude: null, longitude: null });
       expect(mockMapInstance.panTo).not.toHaveBeenCalled();
+      expect(mockMapInstance.setView).not.toHaveBeenCalled();
     });
   });
 
@@ -354,7 +397,8 @@ describe('useMapDisplayer', () => {
       expect(result.locationTitle.value).toBe('Localização Selecionada');
       expect(setCoordinatesMock).toHaveBeenCalledWith(-23.55052, -46.63331);
       expect(fetchAddressMock).toHaveBeenCalledTimes(1);
-      expect(mockMapInstance.panTo).toHaveBeenCalledWith([-23.55052, -46.63331]);
+      // First position on a map opened on the fallback: zooms in on it.
+      expect(mockMapInstance.setView).toHaveBeenLastCalledWith([-23.55052, -46.63331], 11);
       expect(result.street.value).toBe('Praça da Sé');
       expect(result.neighborhood.value).toBe('Centro Histórico');
       expect(result.city.value).toBe('São Paulo');

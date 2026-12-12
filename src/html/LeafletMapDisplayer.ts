@@ -31,9 +31,15 @@ const OSM_MAX_ZOOM = 19;
  */
 const DEFAULT_ZOOM = 11;
 
+/** Street-level zoom: a few blocks around the user's position. */
+export const STREET_ZOOM = 16;
+
 /** Brasília, shown until the first position arrives. */
 const FALLBACK_LAT = -15.793889;
 const FALLBACK_LON = -47.882778;
+
+/** Zoom for the fallback center: the whole of Brazil. */
+const FALLBACK_ZOOM = 4;
 
 const MARKER_COLOR = '#2563eb';
 
@@ -52,6 +58,17 @@ const MARKER_ICON = L.divIcon({
   iconAnchor: [13.5, 40],
 });
 
+export interface LeafletMapDisplayerOptions {
+  /** Zoom used when the map centers on a known position. Defaults to 11 (city). */
+  zoom?: number;
+  /**
+   * For a map embedded in a scrolling page: the mouse wheel scrolls the page
+   * instead of zooming, and on touch devices one finger scrolls the page
+   * instead of panning the map (pinch still zooms).
+   */
+  embedded?: boolean;
+}
+
 export class LeafletMapDisplayer {
   private _mapContainerId: string;
   private _toggleButtonId: string;
@@ -60,12 +77,15 @@ export class LeafletMapDisplayer {
   private _pendingLat: number | null;
   private _pendingLon: number | null;
   private _mapClickSubscribers: Set<(lat: number, lon: number) => void>;
+  private _options: LeafletMapDisplayerOptions;
 
   /**
    * @param {string} mapContainerId - ID of the div that will host the map.
    * @param {string} toggleButtonId  - ID of the button that shows/hides the map.
+   * @param {LeafletMapDisplayerOptions} [options] - Zoom and embedding overrides.
    */
-  constructor(mapContainerId: string, toggleButtonId: string) {
+  constructor(mapContainerId: string, toggleButtonId: string, options: LeafletMapDisplayerOptions = {}) {
+    this._options = options;
     this._mapContainerId = mapContainerId;
     this._toggleButtonId = toggleButtonId;
     this._map = null;
@@ -120,12 +140,20 @@ export class LeafletMapDisplayer {
    * @param {number} lon - Longitude in decimal degrees.
    */
   updatePosition(lat: number, lon: number): void {
+    const hadPosition = this._hasPosition();
     this._pendingLat = lat;
     this._pendingLon = lon;
 
     if (!this._map) return; // will be applied on first open
 
-    this._map.panTo([lat, lon]);
+    if (hadPosition) {
+      // Keep whatever zoom the user chose.
+      this._map.panTo([lat, lon]);
+    } else {
+      // The map was showing the fallback: move to the first known position
+      // at the zoom meant for it.
+      this._map.setView([lat, lon], this._positionZoom());
+    }
 
     if (this._marker) {
       this._marker.setLatLng([lat, lon]);
@@ -140,6 +168,11 @@ export class LeafletMapDisplayer {
 
   offMapClick(handler: (lat: number, lon: number) => void): void {
     this._mapClickSubscribers.delete(handler);
+  }
+
+  /** Whether the underlying Leaflet map has been created. */
+  isMounted(): boolean {
+    return this._map !== null;
   }
 
   // ---------------------------------------------------------------------------
@@ -172,12 +205,25 @@ export class LeafletMapDisplayer {
     }
   }
 
+  private _hasPosition(): boolean {
+    return this._pendingLat !== null && this._pendingLon !== null;
+  }
+
+  private _positionZoom(): number {
+    return this._options.zoom ?? DEFAULT_ZOOM;
+  }
+
   private _initMap(): void {
+    const hasPosition = this._hasPosition();
     const lat = this._pendingLat ?? FALLBACK_LAT;
     const lon = this._pendingLon ?? FALLBACK_LON;
+    const embedded = this._options.embedded === true;
 
     // Zoom buttons go top-right: the map views overlay their own cards top-left.
-    this._map = L.map(this._mapContainerId, { zoomControl: false }).setView([lat, lon], DEFAULT_ZOOM);
+    this._map = L.map(this._mapContainerId, {
+      zoomControl: false,
+      ...(embedded ? { scrollWheelZoom: false, dragging: !L.Browser.mobile } : {}),
+    }).setView([lat, lon], hasPosition ? this._positionZoom() : FALLBACK_ZOOM);
     L.control.zoom({ position: 'topright' }).addTo(this._map);
 
     L.tileLayer(OSM_TILE_URL, {
@@ -185,7 +231,10 @@ export class LeafletMapDisplayer {
       attribution: OSM_ATTRIBUTION,
     }).addTo(this._map);
 
-    this._createMarker(lat, lon);
+    // No marker on the fallback center: it is not where the user is.
+    if (hasPosition) {
+      this._createMarker(lat, lon);
+    }
 
     this._map.on('click', (event: LeafletMouseEvent) => {
       const { lat: clickedLat, lng: clickedLon } = event.latlng;

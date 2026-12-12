@@ -147,6 +147,7 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
   };
 
   onMounted(async () => {
+    // Opens on the current location at city zoom (LeafletMapDisplayer's default).
     const currentDisplayer = new LeafletMapDisplayer(MAP_CONTAINER_ID, '');
     displayer = currentDisplayer;
     currentDisplayer.onMapClick(handleManualMapSelection);
@@ -180,6 +181,9 @@ export function useMapDisplayer(options: UseMapDisplayerOptions = {}) {
         activePositionSource.value === 'live' &&
         snapshot
       ) {
+        // The last saved location is the best "current location" until GPS
+        // reports again; "Usar localização atual" returns here too.
+        latestLivePosition = { latitude: snapshot.latitude, longitude: snapshot.longitude };
         currentDisplayer.updatePosition(snapshot.latitude, snapshot.longitude);
         applySnapshotAddress(snapshot.address);
       }

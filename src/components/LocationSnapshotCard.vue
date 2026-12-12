@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocationSnapshot } from '../composables/useLocationSnapshot.js';
+import LocationMap from './LocationMap.vue';
 
 defineOptions({ name: 'LocationSnapshotCard' });
 
@@ -15,6 +16,9 @@ const { coordinates, enderecoPadronizado, sidraLabel } = useLocationSnapshot();
       <span class="text-xs font-semibold uppercase tracking-widest text-outline">Endereço</span>
       <span id="endereco-padronizado-display" class="text-on-surface break-words" aria-live="polite">{{ enderecoPadronizado }}</span>
     </div>
+
+    <!-- Directly under the address on mobile; a full-width row under all three fields from sm up. -->
+    <LocationMap class="sm:col-span-3 sm:order-last" />
 
     <div class="flex flex-col gap-1 min-w-0">
       <span class="text-xs font-semibold uppercase tracking-widest text-outline">Coordenadas</span>

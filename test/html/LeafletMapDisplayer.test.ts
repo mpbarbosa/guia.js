@@ -59,7 +59,7 @@ describe('LeafletMapDisplayer', () => {
       expect(mapContainer.classList.contains('leaflet-container')).toBe(true);
       expect(map.getCenter().lat).toBeCloseTo(BRASILIA[0], 5);
       expect(map.getCenter().lng).toBeCloseTo(BRASILIA[1], 5);
-      expect(map.getZoom()).toBe(4);
+      expect(map.getZoom()).toBe(11);
     });
 
     it('centres on a position given before mounting', () => {

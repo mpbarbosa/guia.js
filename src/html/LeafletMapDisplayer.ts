@@ -25,10 +25,11 @@ const OSM_ATTRIBUTION =
 const OSM_MAX_ZOOM = 19;
 
 /**
- * Default zoom level when centering on the user's position. Leaflet's 256 px
- * tiles make zoom 4 the same view MapLibre showed at zoom 3.
+ * Default zoom level when centering on the user's position: a city and its
+ * surroundings (in São Paulo, about Osasco to São Bernardo), with street
+ * names readable on the main roads.
  */
-const DEFAULT_ZOOM = 4;
+const DEFAULT_ZOOM = 11;
 
 /** Brasília, shown until the first position arrives. */
 const FALLBACK_LAT = -15.793889;

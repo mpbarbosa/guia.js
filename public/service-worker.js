@@ -4,7 +4,7 @@
  * @version 0.28.16-alpha
  */
 
-const CACHE_NAME = 'guia-turistico-v0.28.25-20261212-6475ba9';
+const CACHE_NAME = 'guia-turistico-v0.28.25-20261213-9f0d50d';
 
 /** Shell assets precached on install — routes that must work offline. */
 const STATIC_ASSETS = [

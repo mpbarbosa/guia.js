@@ -27,12 +27,17 @@ describe('NominatimAddressExtractor — flat GeoAddress referencePlace', () => {
 		expect(ex.enderecoPadronizado.referencePlace?.name).toBe('Sou Ice Belenzinho');
 	});
 
-	test('passes OSM class/type through so the description is categorised', () => {
+	test('passes OSM class/type through to ReferencePlace', () => {
+		// Asserts the pass-through, not the description text: the category table
+		// lives in paraty_geocore.js and differs between the npm version and the
+		// one the Docker CI image clones.
 		const ex = new NominatimAddressExtractor({
 			...flat,
 			referencePlace: { name: 'Bar do Zé', class: 'amenity', type: 'bar' },
 		});
-		expect(ex.enderecoPadronizado.referencePlace?.description).toBe('Bar Bar do Zé');
+		expect(ex.enderecoPadronizado.referencePlace?.className).toBe('amenity');
+		expect(ex.enderecoPadronizado.referencePlace?.typeName).toBe('bar');
+		expect(ex.enderecoPadronizado.referencePlace?.name).toBe('Bar do Zé');
 	});
 
 	test('no referencePlace → stays null', () => {

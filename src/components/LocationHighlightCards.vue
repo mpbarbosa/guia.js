@@ -3,7 +3,15 @@ import { useHighlightCards } from '../composables/useHighlightCards.js';
 
 defineOptions({ name: 'LocationHighlightCards' });
 
-const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana, referencePlace } = useHighlightCards();
+const {
+  municipio,
+  bairro,
+  bairroLabel,
+  logradouro,
+  logradouroBlinking,
+  regiaoMetropolitana,
+  referencePlace,
+} = useHighlightCards();
 </script>
 
 <template>
@@ -53,8 +61,10 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana, referen
 
     <div
       class="highlight-card glass-card relative p-6"
+      :class="{ 'logradouro-blink': logradouroBlinking }"
       role="region"
       aria-labelledby="logradouro-label"
+      data-testid="logradouro-card"
     >
       <span class="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-surface-raised border border-outline-variant text-xs font-semibold text-on-surface-variant flex items-center justify-center" aria-hidden="true">3</span>
       <div class="icon-tile hidden md:flex bg-gradient-to-br from-orange-500 to-orange-700 mb-5" aria-hidden="true">
@@ -87,3 +97,27 @@ const { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana, referen
     </div>
   </section>
 </template>
+
+<style scoped>
+/* Same timing as the legacy `card-blink` (highlight-cards.css): 0.6 s, the
+   blink colour reached at 35 % and held until 65 %. The legacy keyframes paint
+   a light gradient that flashes white on the dark MD3 theme, so this one only
+   tints the card's own background. */
+.logradouro-blink {
+  animation: logradouro-blink 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes logradouro-blink {
+  35%,
+  65% {
+    background-color: rgb(249 115 22 / 0.35);
+    border-color: rgb(249 115 22 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logradouro-blink {
+    animation: none;
+  }
+}
+</style>

@@ -58,17 +58,9 @@ const {
           </button>
         </div>
 
-        <!-- Category chips -->
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2">
-          <button
-            v-for="chip in ['Restaurantes', 'Postos', 'Hospitais', 'Estacionamento']"
-            :key="chip"
-            data-testid="map-category-chip"
-            class="whitespace-nowrap px-6 py-4 bg-surface-raised/85 backdrop-blur-xl border border-outline-variant text-on-surface rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg hover:bg-primary-container hover:text-white transition-colors"
-          >
-            {{ chip }}
-          </button>
-        </div>
+        <!-- Category chips (Restaurantes, Postos, Hospitais, Estacionamento) are
+             hidden until they filter something: they had no handler. The Android
+             port hides them for the same reason (ondeestou PR #58). -->
       </div>
     </div>
   </div>

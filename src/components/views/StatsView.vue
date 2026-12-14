@@ -167,7 +167,10 @@ const visibleCategories = computed(() => {
       </div>
       <p class="text-sm opacity-80 leading-relaxed font-medium">
         Dados demográficos e territoriais obtidos diretamente das APIs do Instituto Brasileiro de
-        Geografia e Estatística (Localidades e SIDRA).
+        Geografia e Estatística (Localidades, Malhas Municipais e SIDRA, estimativas da população residente).
+      </p>
+      <p class="text-xs opacity-70 leading-relaxed" data-testid="ibge-disclaimer">
+        Este app não tem vínculo com o IBGE nem com o governo.
       </p>
     </div>
   </div>

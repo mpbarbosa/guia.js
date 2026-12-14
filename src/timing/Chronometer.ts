@@ -249,8 +249,8 @@ class Chronometer {
 	 * position events by starting, stopping, or displaying status messages.
 	 * 
  * **Event Handling**:
- * - Position update events: Position successfully updated - restart chronometer
- * - Immediate address events: Immediate address update - restart chronometer  
+ * - Position update events: start if stopped; a running timer keeps counting
+ * - Immediate address events: same as position update events
  * - Position not update events: Position update rejected - continue if not running
  * - Error states: Stop chronometer and display "Error"
  * - Loading states: Display "Loading..." message
@@ -272,9 +272,13 @@ class Chronometer {
 		// Handle different position events using injected configuration
 		if (posEvent === this.eventConfig.positionUpdate || 
 		    posEvent === this.eventConfig.immediateAddressUpdate) {
-			// Position successfully updated - restart chronometer
-			this.reset();
-			this.start();
+			// Position accepted - start if stopped, but never restart: the
+			// display reads "Tempo desde que iniciou o rastreamento contínuo",
+			// so it counts from when tracking began, not from the last fix.
+			// Same rule as the Android port (ondeestou SharedChronometer).
+			if (!this.isRunning) {
+				this.start();
+			}
 		} else if (posEvent === this.eventConfig.positionNotUpdate) {
 			// Position update was rejected - continue running if already started
 			if (!this.isRunning && this.element) {

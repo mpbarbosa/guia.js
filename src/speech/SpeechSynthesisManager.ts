@@ -64,6 +64,7 @@ import VoiceSelector from './VoiceSelector.js';
 import SpeechConfiguration from './SpeechConfiguration.js';
 import timerManager from '../utils/TimerManager.js';
 import { notifySpeechBlocked, notifySpeechUnlocked } from './speechUnlockEvents.js';
+import { isVoiceEnabled, onVoicePreferenceChange } from './voicePreference.js';
 
 // Logging functions are now instance methods for configurable logging control
 
@@ -160,6 +161,7 @@ class SpeechSynthesisManager {
     speechUnlocked: boolean;
     private _primed: boolean;
     private _heldItem: { text: string; priority: number } | null;
+    private _offVoicePreference: (() => void) | null = null;
     private _unlockListener: ((event: Event) => void) | null;
 
     /** Events that carry user activation and run synchronously inside the gesture. */
@@ -255,6 +257,21 @@ class SpeechSynthesisManager {
         this._heldItem = null;
         this._unlockListener = null;
         this._installUnlockListeners();
+
+        // "Síntese de Voz" switched off: stop now and forget what was queued.
+        this._offVoicePreference = onVoicePreferenceChange((enabled) => {
+            if (enabled) return;
+            if (this.synth) {
+                this.stop();
+            } else {
+                this.speechQueue.clear();
+                this.isCurrentlySpeaking = false;
+            }
+            if (this._heldItem) {
+                this._heldItem = null;
+                notifySpeechUnlocked();
+            }
+        });
 
         // Begin voice loading process using new VoiceLoader
         this.loadVoices();
@@ -748,6 +765,13 @@ class SpeechSynthesisManager {
             throw new TypeError('Priority must be a number');
         }
 
+        // The user turned "Síntese de Voz" off: drop the request. Callers still
+        // display the text, so the last announcement stays visible.
+        if (!isVoiceEnabled()) {
+            this.safeLog('(SpeechSynthesisManager) Voice disabled by the user; request dropped');
+            return;
+        }
+
         // STEP 2: Queue Management - Add text to priority-based speech queue
         this.speechQueue.enqueue(text.trim(), priority);
         this.safeLog(`(SpeechSynthesisManager) Text added to queue (size: ${this.speechQueue.size()})`);
@@ -795,6 +819,14 @@ class SpeechSynthesisManager {
      * @author Marcelo Pereira Barbosa
      */
     processQueue() {
+        // Voice switched off while items were queued: discard them.
+        if (!isVoiceEnabled()) {
+            this.speechQueue.clear();
+            this._heldItem = null;
+            this.isCurrentlySpeaking = false;
+            return;
+        }
+
         // The browser may have recorded a gesture we did not listen for.
         if (!this.speechUnlocked && !SpeechSynthesisManager.userActivationMissing()) {
             this.speechUnlocked = true;
@@ -1298,6 +1330,8 @@ class SpeechSynthesisManager {
      * });
      */
     destroy() {
+        this._offVoicePreference?.();
+        this._offVoicePreference = null;
         // Stop all timers to prevent leaks
         this.stopVoiceRetryTimer();
         this.stopQueueTimer();

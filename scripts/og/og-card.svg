@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Source of public/og-card.jpg, the link-preview image (WhatsApp, Facebook,
+       LinkedIn...). Regenerate with:
+       inkscape scripts/og/og-card.svg -w 1200 -h 630 -o /tmp/og.png &&
+       convert /tmp/og.png -strip -quality 85 public/og-card.jpg -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#004ac6"/>
+      <stop offset="1" stop-color="#0b1f4d"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g font-family="Inter" fill="#ffffff">
+    <text x="90" y="285" font-size="104" font-weight="800" letter-spacing="-2">Guia Turístico</text>
+    <text x="92" y="370" font-size="40" font-weight="400" fill-opacity="0.92">Descubra onde você está, em tempo real,</text>
+    <text x="92" y="422" font-size="40" font-weight="400" fill-opacity="0.92">com dados de cidades e bairros do Brasil.</text>
+    <text x="92" y="540" font-size="28" font-weight="600" fill-opacity="0.75" letter-spacing="1">guia.mpbarbosa.com</text>
+  </g>
+  <g transform="translate(905 130) scale(10)">
+    <ellipse cx="16" cy="31" rx="8" ry="2.2" fill="#ffffff" fill-opacity="0.25"/>
+    <path d="M16 2C11.03 2 7 6.03 7 11c0 7 9 19 9 19s9-12 9-19c0-4.97-4.03-9-9-9z" fill="#ffffff"/>
+    <circle cx="16" cy="11" r="3.5" fill="#004ac6"/>
+  </g>
+</svg>

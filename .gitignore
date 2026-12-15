@@ -86,6 +86,7 @@ public/*
 !public/favicon.svg
 !public/service-worker.js
 !public/manifest.json
+!public/og-card.jpg
 !public/v1/
 !public/v1/**
 

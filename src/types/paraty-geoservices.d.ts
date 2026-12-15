@@ -6,10 +6,10 @@
  * GetCurrentPositionUseCase, WatchPositionUseCase, GetCurrentPositionOutput.
  *
  * @see https://github.com/mpbarbosa/paraty_geoservices
- * @see https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js
+ * @see https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.7.0/dist/esm/index.js
  */
 
-declare module 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js' {
+declare module 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.7.0/dist/esm/index.js' {
 	/** Geographic coordinates and metadata returned by a provider. */
 	export interface GeoPosition {
 		coords: {
@@ -192,6 +192,13 @@ declare module 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/
 		stateCode: string | null;
 		postalCode: string | null;
 		country: string;
+		/** Point of interest named in the result, apart from the street. @since v1.7.0 */
+		referencePlace?: GeoReferencePlace | null;
+	}
+
+	/** A named point of interest, e.g. a shop, that is not the street. @since v1.7.0 */
+	export interface GeoReferencePlace {
+		name: string;
 	}
 
 	/**
@@ -341,9 +348,9 @@ declare module 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/
 	): ReverseGeocoderService;
 }
 
-declare module 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/application/services/ChangeDetectionCoordinator.js' {
-	type GeoPosition = import('https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js').GeoPosition;
-	type GeoAddress = import('https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js').GeoAddress;
+declare module 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.7.0/dist/esm/application/services/ChangeDetectionCoordinator.js' {
+	type GeoPosition = import('https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.7.0/dist/esm/index.js').GeoPosition;
+	type GeoAddress = import('https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.7.0/dist/esm/index.js').GeoAddress;
 
 	export interface AddressFieldChangeEvent {
 		from: string | null;

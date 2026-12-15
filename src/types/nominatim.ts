@@ -101,10 +101,10 @@ export interface AwsAddress {
 }
 
 /**
- * Reference place (POI) carried alongside a flat `GeoAddress` by the local
- * geocoder ports (AwsGeocoderPort, NominatimGeocoderPort). The flat GeoAddress
- * shape from paraty_geoservices has no POI field, so the ports attach this as
- * an extra `referencePlace` property that NominatimAddressExtractor reads.
+ * Reference place (POI) carried in a flat `GeoAddress` as `referencePlace`,
+ * which NominatimAddressExtractor reads. paraty_geoservices' AwsGeocoder fills
+ * it with `{ name }` since v1.7.0; the local NominatimGeocoderPort adds the OSM
+ * class and type.
  */
 export interface GeoAddressReferencePlace {
   name: string;

@@ -4,8 +4,20 @@
 import { mount } from '@vue/test-utils';
 import HistoryView from '../../../src/components/views/HistoryView.vue';
 import { VERSION } from '../../../src/config/version.js';
+import {
+  VOICE_PREFERENCE_STORAGE_KEY,
+  __resetVoicePreferenceForTests,
+  isVoiceEnabled,
+} from '../../../src/speech/voicePreference.js';
+import { __resetNavigationHistoryForTests } from '../../../src/composables/useNavigationHistory.js';
 
 describe('HistoryView.vue', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    __resetVoicePreferenceForTests();
+    __resetNavigationHistoryForTests();
+  });
+
   test('renders the preferences and empty history sections', () => {
     const wrapper = mount(HistoryView);
 
@@ -39,5 +51,18 @@ describe('HistoryView.vue', () => {
     const wrapper = mount(HistoryView);
 
     expect(wrapper.text()).toContain(`Versão ${VERSION}`);
+  });
+
+  test('the voice switch is the real, persisted preference', async () => {
+    const wrapper = mount(HistoryView);
+    await wrapper.get('[data-testid="voice-toggle"]').trigger('click');
+
+    expect(isVoiceEnabled()).toBe(false);
+    expect(localStorage.getItem(VOICE_PREFERENCE_STORAGE_KEY)).toBe('false');
+
+    // A fresh page load reads the stored choice.
+    __resetVoicePreferenceForTests();
+    const again = mount(HistoryView);
+    expect(again.get('[data-testid="voice-toggle"]').attributes('aria-label')).toBe('Ativar síntese de voz');
   });
 });

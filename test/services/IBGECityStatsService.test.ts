@@ -89,9 +89,7 @@ describe('IBGECityStatsService.fetchStats', () => {
       },
     ]);
     // 3. fetchArea
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 1521.11 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "1521.11", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats(municipio, siglaUf);
 
@@ -180,9 +178,7 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 1521.11 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "1521.11", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('São Paulo', 'SP');
 
@@ -212,9 +208,7 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 1521.11 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "1521.11", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('Sao   Paulo', 'SP');
 
@@ -243,7 +237,7 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({ features: [] });
+    mockFetchAreaResponse([]);
 
     const stats = await fetchStats('Cidade Z', 'SP');
     expect(stats?.areaKm2).toBeNull();
@@ -258,9 +252,7 @@ describe('IBGECityStatsService.fetchStats', () => {
       },
     ]);
     mockFetchPopulationResponse([{}]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 30 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "30", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('Cidade W', 'SP');
     expect(stats?.population).toBeNull();
@@ -285,9 +277,7 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 40 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "40", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('Cidade V', 'SP');
     expect(stats?.population).toBeNull();
@@ -316,9 +306,7 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 50 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "50", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('Cidade U', 'SP');
     expect(stats?.population).toBeNull();
@@ -370,9 +358,7 @@ describe('IBGECityStatsService.fetchStats', () => {
       ok: false,
       json: async () => ({}),
     });
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 60 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "60", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('Cidade S', 'SP');
     expect(stats?.population).toBeNull();
@@ -419,9 +405,7 @@ describe('IBGECityStatsService.fetchStats', () => {
     ]);
     // fetchPopulation throws
     mockFetch.mockRejectedValueOnce(new Error('Network error'));
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 70 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "70", unidade: { id: "km2" } } }]);
 
     const stats = await fetchStats('Cidade Q', 'SP');
     expect(stats?.population).toBeNull();
@@ -457,16 +441,9 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 1521.11 } }],
-    });
-    mockFindMunicipioByNameResponse([
-      {
-        id: ibgeCode,
-        nome: 'São Paulo',
-        microrregiao: { mesorregiao: { UF: { sigla: 'SP' } } },
-      },
-    ]);
+    mockFetchAreaResponse([{ area: { dimensao: "1521.11", unidade: { id: "km2" } } }]);
+    // The UF's municipality list is cached, so the second lookup goes
+    // straight to SIDRA and the area metadata.
     mockFetchPopulationResponse([
       {
         resultados: [
@@ -480,15 +457,13 @@ describe('IBGECityStatsService.fetchStats', () => {
         ],
       },
     ]);
-    mockFetchAreaResponse({
-      features: [{ properties: { area_km2: 1521.11 } }],
-    });
+    mockFetchAreaResponse([{ area: { dimensao: "1521.11", unidade: { id: "km2" } } }]);
 
     const first = await fetchStats(municipio, siglaUf);
     const second = await fetchStats(municipio, siglaUf);
 
     expect(first).toEqual(second);
-    expect(mockFetch).toHaveBeenCalledTimes(6);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
   });
 
   it('dedupes concurrent requests for the same municipality lookup', async () => {
@@ -523,9 +498,7 @@ describe('IBGECityStatsService.fetchStats', () => {
       })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          features: [{ properties: { area_km2: 1521.11 } }],
-        }),
+        json: async () => ([{ area: { dimensao: "1521.11", unidade: { id: "km2" } } }]),
       });
 
     const [first, second] = await Promise.all([
@@ -535,5 +508,79 @@ describe('IBGECityStatsService.fetchStats', () => {
 
     expect(first).toEqual(second);
     expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+  it('resolves the municipality through the UF-scoped Localidades endpoint', async () => {
+    mockFindMunicipioByNameResponse([
+      { id: ibgeCode, nome: 'São Paulo', microrregiao: { mesorregiao: { UF: { sigla: 'SP' } } } },
+    ]);
+    mockFetchPopulationResponse([{ resultados: [{ series: [{ serie: { '2025': '11904961' } }] }] }]);
+    mockFetchAreaResponse([{ area: { dimensao: '1521.202', unidade: { id: 'km2' } } }]);
+
+    const stats = await fetchStats('São Paulo', 'sp');
+
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      'https://servicodados.ibge.gov.br/api/v1/localidades/estados/SP/municipios',
+    );
+    expect(mockFetch.mock.calls[2][0]).toBe(
+      `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${ibgeCode}/metadados`,
+    );
+    expect(stats?.areaKm2).toBeCloseTo(1521.202);
+  });
+
+  it('downloads each UF list once and reuses it for another city of the same UF', async () => {
+    const spList = [
+      { id: ibgeCode, nome: 'São Paulo', microrregiao: { mesorregiao: { UF: { sigla: 'SP' } } } },
+      { id: 3509502, nome: 'Campinas', microrregiao: { mesorregiao: { UF: { sigla: 'SP' } } } },
+    ];
+    mockFindMunicipioByNameResponse(spList);
+    mockFetchPopulationResponse([{ resultados: [{ series: [{ serie: { '2025': '1' } }] }] }]);
+    mockFetchAreaResponse([{ area: { dimensao: '1521.2', unidade: { id: 'km2' } } }]);
+    mockFetchPopulationResponse([{ resultados: [{ series: [{ serie: { '2025': '2' } }] }] }]);
+    mockFetchAreaResponse([{ area: { dimensao: '794.571', unidade: { id: 'km2' } } }]);
+
+    await fetchStats('São Paulo', 'SP');
+    const campinas = await fetchStats('Campinas', 'SP');
+
+    expect(campinas?.ibgeCode).toBe('3509502');
+    expect(campinas?.areaKm2).toBeCloseTo(794.571);
+    const localidadesCalls = mockFetch.mock.calls.filter(([url]) => String(url).includes('/localidades/'));
+    expect(localidadesCalls).toHaveLength(1);
+  });
+
+  it('does not cache a failed UF list download', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
+    expect(await fetchStats('Cidade Sem Cache', 'SP')).toBeNull();
+
+    mockFindMunicipioByNameResponse([
+      { id: ibgeCode, nome: 'Cidade Sem Cache', microrregiao: { mesorregiao: { UF: { sigla: 'SP' } } } },
+    ]);
+    mockFetchPopulationResponse([{ resultados: [{ series: [{ serie: { '2025': '5' } }] }] }]);
+    mockFetchAreaResponse([{ area: { dimensao: '1521.2', unidade: { id: 'km2' } } }]);
+
+    const stats = await fetchStats('Cidade Sem Cache', 'SP');
+    expect(stats?.ibgeCode).toBe(String(ibgeCode));
+  });
+
+  it('returns null without any request when the UF is not two letters', async () => {
+    expect(await fetchStats('São Paulo', 'São Paulo')).toBeNull();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('ignores an area that is not in km² or is not positive', async () => {
+    for (const area of [
+      { dimensao: '10', unidade: { id: 'ha' } },
+      { dimensao: '0', unidade: { id: 'km2' } },
+      { dimensao: 'abc' },
+    ]) {
+      resetCityStatsCacheForTests();
+      mockFetch.mockReset();
+      mockFindMunicipioByNameResponse([
+        { id: ibgeCode, nome: 'São Paulo', microrregiao: { mesorregiao: { UF: { sigla: 'SP' } } } },
+      ]);
+      mockFetchPopulationResponse([{ resultados: [{ series: [{ serie: { '2025': '5' } }] }] }]);
+      mockFetchAreaResponse([{ area }]);
+      const stats = await fetchStats('São Paulo', 'SP');
+      expect(stats?.areaKm2).toBeNull();
+    }
   });
 });

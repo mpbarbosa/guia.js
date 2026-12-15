@@ -340,16 +340,18 @@ describe('Chronometer', () => {
             const startSpy = jest.spyOn(chronometer, 'start');
             const mockPositionManager = PositionManager.getInstance();
 
-            // Should respond to custom event name  
+            // Should respond to custom event name (starts a stopped timer)
             chronometer.update(mockPositionManager, 'custom.update', false, null);
-            expect(resetSpy).toHaveBeenCalled();
+            expect(resetSpy).not.toHaveBeenCalled();
             expect(startSpy).toHaveBeenCalled();
+            chronometer.stop();
 
             // Should NOT respond to default event name
             resetSpy.mockClear();
             startSpy.mockClear();
             chronometer.update(mockPositionManager, 'PositionManager updated', false, null);
             expect(resetSpy).not.toHaveBeenCalled();
+            expect(startSpy).not.toHaveBeenCalled();
         });
     });
 
@@ -360,24 +362,34 @@ describe('Chronometer', () => {
             mockPositionManager = PositionManager.getInstance();
         });
 
-        test('should restart on successful position update', () => {
+        test('starts a stopped chronometer on a successful position update', () => {
             const resetSpy = jest.spyOn(chronometer, 'reset');
             const startSpy = jest.spyOn(chronometer, 'start');
 
             chronometer.update(mockPositionManager, 'PositionManager updated', false, null);
 
-            expect(resetSpy).toHaveBeenCalled();
+            expect(resetSpy).not.toHaveBeenCalled();
             expect(startSpy).toHaveBeenCalled();
+            expect(chronometer.isRunning).toBe(true);
         });
 
-        test('should restart on immediate address update', () => {
-            const resetSpy = jest.spyOn(chronometer, 'reset');
-            const startSpy = jest.spyOn(chronometer, 'start');
+        test('starts a stopped chronometer on an immediate address update', () => {
+            chronometer.update(mockPositionManager, 'Immediate address update', false, null);
+            expect(chronometer.isRunning).toBe(true);
+        });
 
+        test('keeps counting from the start of tracking across accepted updates', () => {
+            const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+            chronometer.start();
+            const startedAt = chronometer.startTime;
+
+            nowSpy.mockReturnValue(1_000_000 + 45_000);
+            chronometer.update(mockPositionManager, 'PositionManager updated', false, null);
             chronometer.update(mockPositionManager, 'Immediate address update', false, null);
 
-            expect(resetSpy).toHaveBeenCalled();
-            expect(startSpy).toHaveBeenCalled();
+            expect(chronometer.startTime).toBe(startedAt);
+            expect(chronometer.isRunning).toBe(true);
+            nowSpy.mockRestore();
         });
 
         test('should start if not running on position not update', () => {

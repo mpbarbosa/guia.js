@@ -13,6 +13,13 @@ interface StatsAddressSnapshot {
   siglaUF?: string | null;
 }
 
+interface AddressCacheEvent {
+  type?: string;
+  address?: StatsAddressSnapshot | null;
+  /** Legacy shape, kept for tolerance. */
+  currentAddress?: StatsAddressSnapshot | null;
+}
+
 export function useIBGECityStats() {
   const stats = ref<CityStats | null>(null);
   const loading = ref(false);
@@ -38,9 +45,13 @@ export function useIBGECityStats() {
     }
   }
 
+  // AddressCache notifies observers with `{ type: 'addressUpdated', address }`
+  // (see AddressCache.notifyObservers). Earlier code read `.currentAddress`
+  // from the event, which is always undefined, so the panel never refreshed
+  // after mount. Accept both shapes to stay tolerant of older callers.
   const addressObserver = {
-    update(cache: { currentAddress: StatsAddressSnapshot | null }) {
-      const addr = cache.currentAddress;
+    update(event: AddressCacheEvent | null | undefined) {
+      const addr = event?.address ?? event?.currentAddress ?? null;
       if (!addr?.municipio || !addr.siglaUF) return;
       void load(addr.municipio, addr.siglaUF);
     },

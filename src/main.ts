@@ -10,6 +10,11 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
+import { startNavigationHistoryRecording } from './composables/useNavigationHistory.js';
+
+// Record visited places for the whole session, not only while the History
+// view is open (tracking runs on Home).
+startNavigationHistoryRecording();
 
 const app = createApp(App);
 app.use(router);

@@ -1,6 +1,10 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { CachedAddressSummary, CachedLocationSnapshot } from '../services/OfflineCacheService.js';
 import locationSnapshotRepository from '../services/LocationSnapshotRepository.js';
+import timerManager from '../utils/TimerManager.js';
+import { LOGRADOURO_BLINK_MS, shouldBlinkLogradouro } from '../utils/logradouroBlink.js';
+
+let blinkInstances = 0;
 
 /**
  * Reactive highlight-cards data sourced from the location snapshot repository —
@@ -40,6 +44,27 @@ export function useHighlightCards() {
    */
   const referencePlace = computed(() => normalizeDisplayField(address.value?.referencePlaceName));
 
+  // ── Logradouro blink (card 3) ────────────────────────────────────────────
+  const logradouroBlinking = ref(false);
+  const blinkTimerId = `logradouro-blink-${++blinkInstances}`;
+  let shownLogradouro: string | null = null;
+
+  watch([address, logradouro], async ([addr, current]) => {
+    if (!addr) return; // "—" while waiting for the first address is no baseline
+    const blink = shouldBlinkLogradouro(shownLogradouro, current);
+    shownLogradouro = current;
+    if (!blink) return;
+
+    // Restart the animation if a blink is already running.
+    timerManager.clearTimer(blinkTimerId);
+    logradouroBlinking.value = false;
+    await nextTick();
+    logradouroBlinking.value = true;
+    timerManager.setTimeout(() => {
+      logradouroBlinking.value = false;
+    }, LOGRADOURO_BLINK_MS, blinkTimerId);
+  });
+
   async function loadSnapshot(): Promise<void> {
     snapshot.value = await locationSnapshotRepository.getLatestLocationSnapshot();
   }
@@ -54,7 +79,16 @@ export function useHighlightCards() {
   onUnmounted(() => {
     unsubscribe?.();
     unsubscribe = null;
+    timerManager.clearTimer(blinkTimerId);
   });
 
-  return { municipio, bairro, bairroLabel, logradouro, regiaoMetropolitana, referencePlace };
+  return {
+    municipio,
+    bairro,
+    bairroLabel,
+    logradouro,
+    logradouroBlinking,
+    regiaoMetropolitana,
+    referencePlace,
+  };
 }

@@ -3,7 +3,8 @@
  *
  * Given a municipality name and state abbreviation (already extracted from Nominatim),
  * this service queries:
- *   - IBGE Localidades API  → IBGE code, official name, area (km²)
+ *   - IBGE Localidades API  → IBGE code, official name
+ *   - IBGE Malhas metadata  → area (km²)
  *   - IBGE SIDRA aggregate 6579 → most recent population estimate
  *
  * @module services/IBGECityStatsService
@@ -87,51 +88,92 @@ function buildOfflineFallbackStats(offlineStats: {
 }
 
 /**
- * Look up an IBGE municipality by (approximate) name and state.
- * Returns the best match or null.
+ * In-memory cache of each state's municipality list, keyed by UF.
+ * A state's list only changes when IBGE creates a municipality, so one
+ * download per UF per page load is enough. Failures are never cached.
  */
-async function findMunicipioByName(
-  municipio: string,
-  uf: string,
-): Promise<IbgeLocalidade | null> {
-  const encoded = encodeURIComponent(municipio);
-  const url = `${BASE}/api/v1/localidades/municipios?nome=${encoded}`;
+const municipiosByUf = new Map<string, IbgeLocalidade[]>();
+
+function siglaOf(localidade: IbgeLocalidade): string {
+  return (
+    localidade.microrregiao?.mesorregiao?.UF?.sigla ??
+    localidade["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla ??
+    ""
+  );
+}
+
+async function listMunicipiosOfUf(ufUpper: string): Promise<IbgeLocalidade[]> {
+  const cached = municipiosByUf.get(ufUpper);
+  if (cached) return cached;
+
+  const url = `${BASE}/api/v1/localidades/estados/${ufUpper}/municipios`;
   const response = await fetch(url);
   if (!response.ok)
     throw new Error(`IBGE Localidades API error: ${response.status}`);
 
   const results = (await response.json()) as IbgeLocalidade[];
+  municipiosByUf.set(ufUpper, results);
+  return results;
+}
+
+/**
+ * Look up an IBGE municipality by name within its state.
+ *
+ * Uses `/localidades/estados/{UF}/municipios`: the `?nome=` filter of
+ * `/localidades/municipios` is ignored by the live API, which then returns
+ * all ~5 570 municipalities of Brazil. Matching is exact on the normalized
+ * name (accent- and case-insensitive) and on the UF. Same approach as the
+ * Android port (ondeestou `IbgeMunicipalityResolver`).
+ */
+async function findMunicipioByName(
+  municipio: string,
+  uf: string,
+): Promise<IbgeLocalidade | null> {
+  const ufUpper = uf.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(ufUpper)) return null;
+
+  const results = await listMunicipiosOfUf(ufUpper);
   if (!results.length) return null;
 
   const municipioNormalized = normalizeMunicipioLookupValue(municipio);
-  const ufUpper = uf.toUpperCase();
-  const exact = results.find((r) => {
-    const sigla =
-      r.microrregiao?.mesorregiao?.UF?.sigla ??
-      r["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla ??
-      "";
-    return (
+  const exact = results.find(
+    (r) =>
       normalizeMunicipioLookupValue(r.nome) === municipioNormalized &&
-      sigla.toUpperCase() === ufUpper
-    );
-  });
+      siglaOf(r).toUpperCase() === ufUpper,
+  );
 
   return exact ?? null;
 }
 
+interface MalhaMetadados {
+  area?: {
+    dimensao?: string | number;
+    unidade?: { id?: string };
+  };
+}
+
 /**
- * Fetch area (km²) for a municipality from IBGE Localidades.
+ * Fetch area (km²) for a municipality from the IBGE Malhas metadata.
+ *
+ * `/malhas/municipios/{code}?formato=application/json` returns TopoJSON with
+ * no area property, so the area was always null. `/metadados` returns
+ * `[{ area: { dimensao: "794.571", unidade: { id: "km2" } } }]`.
  */
 async function fetchArea(ibgeCode: string): Promise<number | null> {
   try {
-    const url = `${BASE}/api/v3/malhas/municipios/${ibgeCode}?formato=application/json`;
+    const url = `${BASE}/api/v3/malhas/municipios/${ibgeCode}/metadados`;
     const response = await fetch(url);
     if (!response.ok) return null;
 
-    const data = (await response.json()) as {
-      features?: Array<{ properties?: { area_km2?: number } }>;
-    };
-    return data.features?.[0]?.properties?.area_km2 ?? null;
+    const data = (await response.json()) as MalhaMetadados[];
+    const area = Array.isArray(data) ? data[0]?.area : undefined;
+    if (!area || area.dimensao === undefined || area.dimensao === null) return null;
+
+    const unit = area.unidade?.id;
+    if (unit !== undefined && unit.toLowerCase() !== "km2") return null;
+
+    const value = typeof area.dimensao === "number" ? area.dimensao : Number(area.dimensao);
+    return Number.isFinite(value) && value > 0 ? value : null;
   } catch {
     warn(`(IBGECityStatsService) Could not fetch area for code ${ibgeCode}`);
     return null;
@@ -264,6 +306,7 @@ export async function fetchStats(
 
 export function __resetCityStatsCacheForTests(): void {
   inflightCityStatsRequests.clear();
+  municipiosByUf.clear();
 }
 
 export default { fetchStats };

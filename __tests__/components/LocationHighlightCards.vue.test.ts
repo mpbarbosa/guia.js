@@ -177,4 +177,51 @@ describe('LocationHighlightCards.vue', () => {
     // The section should still exist
     expect(wrapper.get('section.location-highlights').exists()).toBe(true);
   });
+
+  describe('Logradouro blink', () => {
+    const card = () => wrapper.get('[data-testid="logradouro-card"]');
+    // The watcher restarts the animation across a tick, then Vue re-renders.
+    const settle = async () => {
+      for (let i = 0; i < 4; i++) await nextTick();
+    };
+
+    it('does not blink on the first address', async () => {
+      emitSnapshot({ logradouro: 'Rua A', municipio: 'Recife' });
+      await settle();
+      expect(card().classes()).not.toContain('logradouro-blink');
+    });
+
+    it('blinks when the street shown changes, and stops after 600 ms', async () => {
+      jest.useFakeTimers();
+      try {
+        emitSnapshot({ logradouro: 'Rua A', municipio: 'Recife' });
+        await nextTick();
+        emitSnapshot({ logradouro: 'Rua B', municipio: 'Recife' });
+        await settle();
+        expect(card().classes()).toContain('logradouro-blink');
+
+        jest.advanceTimersByTime(600);
+        await settle();
+        expect(card().classes()).not.toContain('logradouro-blink');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('does not blink when only other fields change', async () => {
+      emitSnapshot({ logradouro: 'Rua A', bairro: 'Boa Viagem', municipio: 'Recife' });
+      await nextTick();
+      emitSnapshot({ logradouro: 'Rua A', bairro: 'Pina', municipio: 'Recife' });
+      await settle();
+      expect(card().classes()).not.toContain('logradouro-blink');
+    });
+
+    it('blinks when leaving a named street for an unnamed road', async () => {
+      emitSnapshot({ logradouro: 'Rua A', municipio: 'Recife' });
+      await nextTick();
+      emitSnapshot({ logradouro: undefined, municipio: 'Recife' });
+      await settle();
+      expect(card().classes()).toContain('logradouro-blink');
+    });
+  });
 });

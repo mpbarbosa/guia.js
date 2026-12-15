@@ -48,11 +48,11 @@ describe('MapView.vue', () => {
     wrapper.unmount();
   });
 
-  test('renders all category chips', () => {
+  test('hides the category chips while they do not filter anything', () => {
     const wrapper = mount(MapView, { attachTo: document.body });
-    const chipLabels = wrapper.findAll('[data-testid="map-category-chip"]').map((chip) => chip.text());
 
-    expect(chipLabels).toEqual(['Restaurantes', 'Postos', 'Hospitais', 'Estacionamento']);
+    expect(wrapper.findAll('[data-testid="map-category-chip"]')).toHaveLength(0);
+    expect(wrapper.text()).not.toContain('Estacionamento');
 
     wrapper.unmount();
   });

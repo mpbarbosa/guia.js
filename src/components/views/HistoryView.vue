@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import SectionHeader from '../SectionHeader.vue';
-import { ref } from 'vue';
 import ToggleSwitch from '../ToggleSwitch.vue';
 import { useNavigationHistory } from '../../composables/useNavigationHistory.js';
+import { useVoicePreference } from '../../composables/useVoicePreference.js';
 import { VERSION } from '../../config/version.js';
 
 defineOptions({ name: 'HistoryView' });
 
-const voiceSynthesis = ref(true);
-const trackingTime = ref(false);
-
-const { history, formatTime } = useNavigationHistory();
+const { voiceEnabled, setVoice } = useVoicePreference();
+const { history, formatTime, showDurations, setShowDurations, durationOf } = useNavigationHistory();
 </script>
 
 <template>
@@ -34,12 +32,14 @@ const { history, formatTime } = useNavigationHistory();
             </div>
             <div>
               <p class="font-bold text-on-surface">Síntese de Voz</p>
-              <p class="text-xs text-on-surface-variant font-medium">Narrar pontos de interesse automaticamente</p>
+              <p class="text-xs text-on-surface-variant font-medium">Anunciar o endereço em voz alta ao mudar de rua, bairro ou município</p>
             </div>
           </div>
           <ToggleSwitch
-            v-model="voiceSynthesis"
-            :aria-label="voiceSynthesis ? 'Desativar síntese de voz' : 'Ativar síntese de voz'"
+            :model-value="voiceEnabled"
+            :aria-label="voiceEnabled ? 'Desativar síntese de voz' : 'Ativar síntese de voz'"
+            data-testid="voice-toggle"
+            @update:model-value="setVoice"
           />
         </div>
         <!-- Tracking time -->
@@ -54,8 +54,10 @@ const { history, formatTime } = useNavigationHistory();
             </div>
           </div>
           <ToggleSwitch
-            v-model="trackingTime"
-            :aria-label="trackingTime ? 'Desativar rastreamento de tempo' : 'Ativar rastreamento de tempo'"
+            :model-value="showDurations"
+            :aria-label="showDurations ? 'Desativar rastreamento de tempo' : 'Ativar rastreamento de tempo'"
+            data-testid="duration-toggle"
+            @update:model-value="setShowDurations"
           />
         </div>
       </div>
@@ -71,7 +73,7 @@ const { history, formatTime } = useNavigationHistory();
 
       <div v-else class="space-y-3">
         <div
-          v-for="item in history"
+          v-for="(item, index) in history"
           :key="`${item.title}-${item.timestamp}`"
           class="p-5 glass-card flex items-start gap-4"
         >
@@ -89,6 +91,11 @@ const { history, formatTime } = useNavigationHistory();
             <div class="flex items-center gap-1.5 mt-2">
               <div class="w-1.5 h-1.5 bg-success rounded-full"></div>
               <span class="text-[10px] font-black text-success uppercase tracking-widest">Visitado</span>
+              <span
+                v-if="showDurations"
+                class="ml-2 text-[11px] font-medium text-on-surface-variant tabular-nums"
+                data-testid="visit-duration"
+              >Duração: {{ durationOf(index) }}</span>
             </div>
           </div>
         </div>

@@ -23,7 +23,11 @@ jest.unstable_mockModule('vue', () => ({
 }));
 
 const AddressCacheMod = await import('../../src/data/AddressCache');
-const { useNavigationHistory } = await import('../../src/composables/useNavigationHistory');
+const {
+  useNavigationHistory,
+  startNavigationHistoryRecording,
+  __resetNavigationHistoryForTests,
+} = await import('../../src/composables/useNavigationHistory');
 
 const AddressCache = AddressCacheMod.default;
 
@@ -31,117 +35,151 @@ function makeAddress({ logradouro = null, bairro = null, municipio = 'São Paulo
   return { logradouro, bairro, municipio };
 }
 
+/** The event AddressCache really sends to its observers. */
+function addressEvent(address) {
+  return { type: 'addressUpdated', address, cacheSize: 1 };
+}
+
 describe('useNavigationHistory', () => {
   let result;
   let mockSubscribe;
   let mockUnsubscribe;
   let capturedObserver;
+  let currentAddress;
 
-  beforeEach(() => {
-    mountedCb = null;
-    unmountedCb = null;
-    capturedObserver = null;
-
-    mockSubscribe = jest.fn((obs) => { capturedObserver = obs; });
-    mockUnsubscribe = jest.fn();
-
+  function spyCache() {
     jest.spyOn(AddressCache, 'getInstance').mockReturnValue({
       subscribe: mockSubscribe,
       unsubscribe: mockUnsubscribe,
-      currentAddress: null,
+      get currentAddress() { return currentAddress; },
     });
+  }
+
+  beforeEach(() => {
+    __resetNavigationHistoryForTests();
+    mountedCb = null;
+    unmountedCb = null;
+    capturedObserver = null;
+    currentAddress = null;
+
+    mockSubscribe = jest.fn((obs) => { capturedObserver = obs; });
+    mockUnsubscribe = jest.fn();
+    spyCache();
 
     result = useNavigationHistory();
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    __resetNavigationHistoryForTests();
+    jest.restoreAllMocks();
+  });
 
   it('starts with empty history', () => {
     expect(result.history.value).toEqual([]);
   });
 
-  it('subscribes to AddressCache on mount', () => {
-    mountedCb();
+  it('subscribes to AddressCache once, without waiting for the view to mount', () => {
     expect(mockSubscribe).toHaveBeenCalledTimes(1);
-    expect(capturedObserver).toBeDefined();
+    useNavigationHistory();
+    startNavigationHistoryRecording();
+    expect(mockSubscribe).toHaveBeenCalledTimes(1);
   });
 
-  it('unsubscribes from AddressCache on unmount', () => {
+  it('keeps recording after the view unmounts', () => {
     mountedCb();
     unmountedCb();
-    expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(mockUnsubscribe).not.toHaveBeenCalled();
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'Campinas' })));
+    expect(result.history.value).toHaveLength(1);
   });
 
-  it('adds an entry when address changes with municipio', () => {
-    mountedCb();
-    capturedObserver.update({ currentAddress: makeAddress({ municipio: 'Campinas' }) });
+  it('records from the event AddressCache really sends: { type, address }', () => {
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'Campinas' })));
     expect(result.history.value).toHaveLength(1);
     expect(result.history.value[0].title).toBe('Campinas');
   });
 
+  it('still accepts the legacy { currentAddress } shape', () => {
+    capturedObserver.update({ currentAddress: makeAddress({ municipio: 'Campinas' }) });
+    expect(result.history.value[0].title).toBe('Campinas');
+  });
+
   it('uses logradouro as title when present', () => {
-    mountedCb();
-    capturedObserver.update({ currentAddress: makeAddress({ logradouro: 'Av. Paulista', municipio: 'São Paulo' }) });
+    capturedObserver.update(addressEvent(makeAddress({ logradouro: 'Av. Paulista', municipio: 'São Paulo' })));
     expect(result.history.value[0].title).toBe('Av. Paulista');
     expect(result.history.value[0].icon).toBe('bi-map-fill');
   });
 
   it('uses geo icon when only municipio is available', () => {
-    mountedCb();
-    capturedObserver.update({ currentAddress: makeAddress({ municipio: 'Recife' }) });
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'Recife' })));
     expect(result.history.value[0].icon).toBe('bi-geo-alt-fill');
   });
 
   it('includes bairro in desc when present', () => {
-    mountedCb();
-    capturedObserver.update({ currentAddress: makeAddress({ bairro: 'Moema', municipio: 'São Paulo' }) });
-    expect(result.history.value[0].desc).toContain('Moema');
-    expect(result.history.value[0].desc).toContain('São Paulo');
+    capturedObserver.update(addressEvent(makeAddress({ bairro: 'Moema', municipio: 'São Paulo' })));
+    expect(result.history.value[0].desc).toBe('Moema, São Paulo');
   });
 
   it('skips duplicate consecutive entries', () => {
-    mountedCb();
     const addr = makeAddress({ logradouro: 'Rua das Flores', municipio: 'Curitiba' });
-    capturedObserver.update({ currentAddress: addr });
-    capturedObserver.update({ currentAddress: addr });
+    capturedObserver.update(addressEvent(addr));
+    capturedObserver.update(addressEvent(addr));
     expect(result.history.value).toHaveLength(1);
   });
 
-  it('adds distinct addresses as separate entries', () => {
-    mountedCb();
-    capturedObserver.update({ currentAddress: makeAddress({ municipio: 'São Paulo' }) });
-    capturedObserver.update({ currentAddress: makeAddress({ municipio: 'Campinas' }) });
-    expect(result.history.value).toHaveLength(2);
-    expect(result.history.value[0].title).toBe('Campinas');
-    expect(result.history.value[1].title).toBe('São Paulo');
+  it('adds distinct addresses as separate entries, newest first', () => {
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'São Paulo' })));
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'Campinas' })));
+    expect(result.history.value.map((e) => e.title)).toEqual(['Campinas', 'São Paulo']);
   });
 
-  it('ignores update when currentAddress has no municipio', () => {
-    mountedCb();
-    capturedObserver.update({ currentAddress: null });
-    capturedObserver.update({ currentAddress: { logradouro: 'Rua X', bairro: null, municipio: null } });
+  it('ignores updates without municipio', () => {
+    capturedObserver.update(addressEvent(null));
+    capturedObserver.update(addressEvent({ logradouro: 'Rua X', bairro: null, municipio: null }));
+    capturedObserver.update(undefined);
     expect(result.history.value).toHaveLength(0);
   });
 
-  it('seeds from currentAddress if already resolved on mount', () => {
-    const current = makeAddress({ municipio: 'Manaus' });
-    jest.spyOn(AddressCache, 'getInstance').mockReturnValue({
-      subscribe: mockSubscribe,
-      unsubscribe: mockUnsubscribe,
-      currentAddress: current,
-    });
+  it('seeds from currentAddress if already resolved when recording starts', () => {
+    __resetNavigationHistoryForTests();
+    currentAddress = makeAddress({ municipio: 'Manaus' });
     result = useNavigationHistory();
-    mountedCb();
     expect(result.history.value).toHaveLength(1);
     expect(result.history.value[0].title).toBe('Manaus');
   });
 
   it('caps history at 20 entries', () => {
-    mountedCb();
     for (let i = 0; i < 25; i++) {
-      capturedObserver.update({ currentAddress: makeAddress({ municipio: `Cidade ${i}` }) });
+      capturedObserver.update(addressEvent(makeAddress({ municipio: `Cidade ${i}` })));
     }
     expect(result.history.value).toHaveLength(20);
+    expect(result.history.value[0].title).toBe('Cidade 24');
+  });
+
+  it('durationOf measures each visit until the next one started', () => {
+    const t0 = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(t0);
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'A' })));
+    nowSpy.mockReturnValue(t0 + 65_000);
+    capturedObserver.update(addressEvent(makeAddress({ municipio: 'B' })));
+    nowSpy.mockReturnValue(t0 + 65_000 + 3_725_000);
+    result.setShowDurations(true); // refreshes the clock
+    mountedCb();
+
+    expect(result.durationOf(1)).toBe('00:01:05');
+    expect(result.durationOf(0)).toBe('01:02:05');
+    unmountedCb();
+  });
+
+  it('setShowDurations toggles the flag', () => {
+    expect(result.showDurations.value).toBe(false);
+    result.setShowDurations(true);
+    expect(result.showDurations.value).toBe(true);
+  });
+
+  it('formatDuration pads and lets hours exceed 99', () => {
+    expect(result.formatDuration(0)).toBe('00:00:00');
+    expect(result.formatDuration(360_000_000)).toBe('100:00:00');
   });
 
   it('formatTime returns "Agora" for very recent timestamps', () => {

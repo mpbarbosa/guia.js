@@ -48,7 +48,7 @@ function mockIBGESuccess({ code = RIO_CODE, name = 'Rio de Janeiro', uf = 'RJ', 
     })
     .mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ features: [{ properties: { area_km2: area } }] }),
+      json: async () => [{ area: { dimensao: String(area), unidade: { id: 'km2' } } }],
     });
 }
 
@@ -114,7 +114,7 @@ describe('useIBGECityStats', () => {
 
       await new Promise((r) => setTimeout(r, 0));
 
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('localidades/municipios?nome=Rio'));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('localidades/estados/RJ/municipios'));
     });
 
     it('does not call fetch when currentAddress is null', () => {
@@ -133,7 +133,21 @@ describe('useIBGECityStats', () => {
 
       await new Promise((r) => setTimeout(r, 0));
 
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('localidades/municipios?nome=Rio'));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('localidades/estados/RJ/municipios'));
+    });
+
+    it('reacts to the event AddressCache really sends: { type, address }', async () => {
+      mockIBGESuccess({ name: 'Rio de Janeiro', uf: 'RJ', population: 6748000, year: '2023', area: 1200.27 });
+      capturedObserver.update({
+        type: 'addressUpdated',
+        address: { municipio: 'Rio de Janeiro', uf: 'Rio de Janeiro', siglaUF: 'RJ' },
+        cacheSize: 1,
+      });
+
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(result.stats.value?.name).toBe('Rio de Janeiro');
+      expect(result.stats.value?.areaKm2).toBe(1200.27);
     });
 
     it('sets stats.value with fetched data', async () => {
@@ -193,7 +207,7 @@ describe('useIBGECityStats', () => {
 
       await new Promise((r) => setTimeout(r, 0));
 
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('localidades/municipios?nome=S%C3%A3o%20Paulo'));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('localidades/estados/SP/municipios'));
       expect(result.stats.value?.uf).toBe('SP');
     });
 

@@ -26,4 +26,4 @@ npm run test:all         # Validação de sintaxe + suíte padrão
 
 ---
 
-_Last updated automatically: 2026-12-01_
+_Last updated automatically: 2026-12-15_

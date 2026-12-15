@@ -191,8 +191,8 @@ class NominatimAddressExtractor extends AddressExtractor {
 		if (isOsmElement) {
 			this.enderecoPadronizado.referencePlace = new ReferencePlace(this.data as OsmElement);
 		} else {
-			// Flat GeoAddress: the local geocoder ports (AwsGeocoderPort,
-			// NominatimGeocoderPort) attach the POI as `referencePlace`.
+			// Flat GeoAddress: paraty_geoservices' AwsGeocoder (v1.7.0+) and the
+			// local NominatimGeocoderPort attach the POI as `referencePlace`.
 			const ref = this.data.referencePlace as GeoAddressReferencePlace | null | undefined;
 			if (ref && typeof ref.name === 'string' && ref.name.trim() !== '') {
 				this.enderecoPadronizado.referencePlace = new ReferencePlace({

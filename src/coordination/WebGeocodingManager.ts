@@ -89,7 +89,6 @@ import GeolocationService from '../services/GeolocationService.js';
 import BrowserGeolocationProvider from '../services/providers/BrowserGeolocationProvider.js';
 import ChangeDetectionCoordinator from '../services/ChangeDetectionCoordinator.js';
 import NominatimGeocoderPort from '../services/NominatimGeocoderPort.js';
-import { replaceBuiltInAwsGeocoder } from '../services/AwsGeocoderPort.js';
 import { planRoute as _planRoute } from '../services/RouteNavigationService.js';
 import type { RouteLocationInput, PlannedRoute } from '../services/RouteNavigationService.js';
 import {
@@ -532,7 +531,7 @@ class WebGeocodingManager {
 				...(env.nominatimApiUrl ? { nominatimApiUrl: env.nominatimApiUrl as string } : {}),
 			});
 
-		// paraty_geoservices@v1.6.x createReverseGeocoderService ignores the
+		// paraty_geoservices (through v1.7.0) createReverseGeocoderService ignores the
 		// `nominatimGeocoder` option and always builds its own internal geocoder that
 		// maps `address.region` → metropolitanRegion.  In Brazil, Nominatim puts the
 		// metropolitan region in `address.county` — so we patch the internal `_nominatim`
@@ -543,13 +542,8 @@ class WebGeocodingManager {
 			const nominatimGeocoder = new NominatimGeocoderPort(nominatimBaseUrl);
 			(this.reverseGeocoder as unknown as Record<string, unknown>)['_nominatim'] = nominatimGeocoder;
 			log('(WebGeocodingManager) Patched _nominatim with NominatimGeocoderPort (county → metropolitanRegion fix)');
-
-			// The built-in AwsGeocoder takes the first label segment as the street,
-			// which is the POI name for point-of-interest results. Swap in the
-			// port that splits POI (reference place) from logradouro.
-			if (replaceBuiltInAwsGeocoder(this.reverseGeocoder)) {
-				log('(WebGeocodingManager) Patched _aws with AwsGeocoderPort (POI name → reference place)');
-			}
+			// The built-in AwsGeocoder needs no patch since v1.7.0: it returns the
+			// point of interest in `referencePlace`, apart from the street.
 		}
 		
 		// Inject AddressDataExtractor into ReverseGeocoder to resolve dependency warning

@@ -4,7 +4,7 @@
  * property.
  *
  * **Why this exists**:
- * `paraty_geoservices@v1.6.x`'s built-in Nominatim geocoder maps `address.region`
+ * `paraty_geoservices`'s built-in Nominatim geocoder (through v1.7.0) maps `address.region`
  * to `metropolitanRegion`.  However, the real Nominatim API stores the Brazilian
  * metropolitan region (e.g. "Região Metropolitana de São Paulo") in `address.county`,
  * not `address.region`.  Injecting this adapter as the `nominatimGeocoder` port in
@@ -19,7 +19,7 @@
 import type {
 	GeoAddress,
 	ReverseGeocoder,
-} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.6.6/dist/esm/index.js';
+} from 'https://cdn.jsdelivr.net/gh/mpbarbosa/paraty_geoservices@v1.7.0/dist/esm/index.js';
 import { NOMINATIM_API_BASE } from '../config/defaults.js';
 import { VALID_REF_PLACE_CLASSES } from '../data/ReferencePlace.js';
 import type { GeoAddressReferencePlace } from '../types/nominatim.js';

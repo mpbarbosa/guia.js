@@ -1,8 +1,8 @@
 /**
  * @jest-environment node
  *
- * NominatimAddressExtractor — flat GeoAddress format (paraty_geoservices
- * v1.6.x) carrying the `referencePlace` attached by the local geocoder ports.
+ * NominatimAddressExtractor — flat GeoAddress format (paraty_geoservices)
+ * carrying a `referencePlace`, as AwsGeocoder (v1.7.0+) and NominatimGeocoderPort return it.
  */
 import { describe, test, expect } from '@jest/globals';
 import NominatimAddressExtractor from '../../src/data/AddressExtractor.js';
